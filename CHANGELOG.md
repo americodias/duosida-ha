@@ -29,7 +29,9 @@ and history are kept.
 
 - Entries set up by 1.x move to the charger's own device ID on their first
   connection. 1.0 manual setups stored a placeholder ID. The entities, the
-  device and the stored settings move with it.
+  device and the stored settings move with it. The device is now named after
+  the entry, so the entry takes the device's name: an entry you renamed gets
+  its device's name back (the device keeps a name you gave it).
 - If another Duosida charger answers at the configured address, the
   entities become unavailable with "Another charger answered at this
   address", instead of showing that charger's data.

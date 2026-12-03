@@ -217,6 +217,9 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         self._gate.succeeded()
         self._silent_refreshes = 0
         self._last_status = status
+        if reconnected:
+            # The status the charger pushed after connecting.
+            self._last_push_at = time.monotonic()
         self._schedule_configuration_read()
         return status
 
@@ -330,9 +333,12 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
                     self._update_failed(UpdateFailedUnreachable, "connection_lost")
                 )
             return
-        # Until a refresh succeeds, the refresh publishes the status: the
-        # charger that answered may not be the configured one yet.
-        if self.data is None or not self.last_update_success:
+        # The first refresh publishes the first status. After that, only the
+        # configured charger's pushes are published: after a reconnect,
+        # another charger may answer until the refresh refuses it.
+        if self.data is None or (
+            self.client.device_id != self.config_entry.data[CONF_DEVICE_ID]
+        ):
             return
         status = self.client.status
         if status is None or status is self._last_status:
@@ -340,6 +346,9 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         self._last_status = status
         self._last_push_at = time.monotonic()
         self._silent_refreshes = 0
+        if not self.last_update_success:
+            # Publishing ends the error before the refresh can log a recovery.
+            _LOGGER.info("The charger is sending its status again")
         self.async_set_updated_data(status)
         self._schedule_configuration_read()
 

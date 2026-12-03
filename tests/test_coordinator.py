@@ -629,5 +629,52 @@ async def test_reconnect_logs_the_recovery(
     await hass.async_block_till_done()
 
     assert "The connection to the charger was lost" in caplog.text
-    assert "Fetching duosida_ev data recovered" in caplog.text
+    recovered = [
+        r
+        for r in caplog.records
+        if "recovered" in r.getMessage() or "sending its status again" in r.getMessage()
+    ]
+    assert [r.levelno for r in recovered] == [logging.INFO]
     assert hass.states.get(entity("sensor", "status")).state == "charging"
+
+
+async def test_first_push_after_a_slow_reconnect(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    client: FakeDuosidaClient,
+    clock: FakeClock,
+) -> None:
+    """A charger slow to send its first status is back on its first push."""
+    status = entity("sensor", "status")
+    client.drop()
+    await hass.async_block_till_done()
+    clock.advance(SESSION_RELEASE_DELAY + 1)
+    client.pushes = False
+    await _coordinator(hass, init_integration).async_refresh()
+    await hass.async_block_till_done()
+    assert client.connected
+    assert hass.states.get(status).state == STATE_UNAVAILABLE
+
+    client.push(raw_state=4)
+    await hass.async_block_till_done()
+    assert hass.states.get(status).state == "suspended_ev"
+
+
+async def test_first_read_of_a_session_is_timed_from_its_status(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    client: FakeDuosidaClient,
+    clock: FakeClock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The debug log times the first read from the status the refresh got."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.duosida_ev")
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    clock.advance(CONFIGURATION_READ_DELAY)
+    await run_scheduled_configuration_read(hass)
+    assert (
+        f"(attempt 1, {CONFIGURATION_READ_DELAY:.1f} s after a status push)"
+        in caplog.text
+    )
