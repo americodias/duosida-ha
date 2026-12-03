@@ -60,7 +60,7 @@ ignore_missing_imports = true
 target-version = "py313"
 line-length = 88
 exclude = [
-    ".venv",
+    ".venv*",
     ".git",
     "__pycache__",
     "build",
@@ -95,6 +95,6 @@ combine-as-imports = true
 testpaths = ["tests"]
 norecursedirs = [
     ".git",
-    ".venv",
+    ".venv*",
 ]
 asyncio_mode = "auto"
