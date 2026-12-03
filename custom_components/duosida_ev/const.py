@@ -5,9 +5,8 @@ from typing import Final
 DOMAIN: Final = "duosida_ev"
 NAME: Final = "Duosida EV Charger"
 
-# Keys in hass.data[DOMAIN]
-COORDINATOR: Final = "coordinator"
-RECONNECT_GATES: Final = "reconnect_gates"  # per charger host
+# Key in hass.data[DOMAIN]: the reconnect gate of each charger host.
+RECONNECT_GATES: Final = "reconnect_gates"
 
 # Config entry keys
 CONF_DEVICE_ID: Final = "device_id"
@@ -57,15 +56,3 @@ CONFIGURATION_READ_TIMEOUT: Final = 7
 # After a read gets no answer, the next one is a new request (new message id)
 # after these many seconds, then every CONFIGURATION_REFRESH_INTERVAL.
 CONFIGURATION_RETRY_BACKOFF: Final = (60, 120, 300)
-
-# Connection status codes as this integration has always shown them. The raw
-# code comes from the charger; the names are kept stable for automations.
-STATUS_CODES: Final = {
-    0: "Available",
-    1: "Preparing",
-    2: "Charging",
-    3: "Cooling",
-    4: "SuspendedEV",
-    5: "Finished",
-    6: "Holiday",
-}

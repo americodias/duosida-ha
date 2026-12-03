@@ -37,7 +37,6 @@ from custom_components.duosida_ev.const import (
     DOMAIN,
 )
 
-
 HOST = "192.168.1.100"
 DEVICE_ID = "0300000000000000000"
 ENTITY_PREFIX = "duosida_ev_charger_192_168_1_100"

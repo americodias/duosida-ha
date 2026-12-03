@@ -6,6 +6,7 @@ from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
 from duosida_ev import DiscoveredCharger, DiscoveryError, DuosidaConnectionError
+from homeassistant.components.network import async_get_ipv4_broadcast_addresses
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -18,9 +19,13 @@ from custom_components.duosida_ev.const import (
     CONF_SWITCH_DEBOUNCE,
     DEFAULT_PORT,
     DOMAIN,
+    NAME,
     SESSION_RELEASE_DELAY,
 )
-from custom_components.duosida_ev.coordinator import get_reconnect_gate
+from custom_components.duosida_ev.coordinator import (
+    VERIFIED_MINOR_VERSION,
+    get_reconnect_gate,
+)
 
 from .conftest import DEVICE_ID, HOST, MOCK_INFO, FakeClock, FakeDuosidaClient
 
@@ -58,9 +63,10 @@ async def _start(hass: HomeAssistant, discovery: bool) -> dict:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
-    assert result["type"] is FlowResultType.FORM
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["search", "manual"]
     return await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"discovery": discovery}
+        result["flow_id"], {"next_step_id": "search" if discovery else "manual"}
     )
 
 
@@ -70,20 +76,21 @@ async def test_discovery_flow(
     """A discovered charger is identified and added with its own device id."""
     result = await _start(hass, discovery=True)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "discovery"
+    assert result["step_id"] == "search"
     mock_discover.assert_awaited_once()
     assert mock_discover.await_args.kwargs["identify"] is False
+    assert mock_discover.await_args.kwargs["targets"] == [
+        str(address) for address in await async_get_ipv4_broadcast_addresses(hass)
+    ]
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"device": HOST}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {
-        CONF_HOST: HOST,
-        CONF_PORT: DEFAULT_PORT,
-        CONF_DEVICE_ID: DEVICE_ID,
-    }
+    assert result["title"] == NAME
+    assert result["data"] == {CONF_HOST: HOST, CONF_DEVICE_ID: DEVICE_ID}
     assert result["result"].unique_id == DEVICE_ID
+    assert result["result"].minor_version == VERIFIED_MINOR_VERSION
 
 
 async def test_discovery_never_contacts_configured_chargers(
@@ -122,6 +129,24 @@ async def test_discovery_matches_chargers_configured_by_name(
     mock_identify.assert_not_awaited()
 
 
+async def test_discovery_with_an_unresolvable_configured_name(
+    hass: HomeAssistant, mock_discover: AsyncMock, mock_identify: AsyncMock
+) -> None:
+    """A configured host name that doesn't resolve protects no other charger."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="test",
+        data={CONF_HOST: "wallbox.lan", CONF_DEVICE_ID: "test"},
+    ).add_to_hass(hass)
+    with patch(
+        "custom_components.duosida_ev.config_flow.socket.gethostbyname",
+        side_effect=OSError("no such host"),
+    ):
+        result = await _start(hass, discovery=True)
+    assert result["step_id"] == "search"
+    mock_identify.assert_awaited_once()
+
+
 async def test_manual_flow_matches_chargers_configured_by_name(
     hass: HomeAssistant, mock_identify: AsyncMock
 ) -> None:
@@ -141,7 +166,7 @@ async def test_manual_flow_matches_chargers_configured_by_name(
     ):
         result = await _start(hass, discovery=False)
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+            result["flow_id"], {CONF_HOST: HOST}
         )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
@@ -180,45 +205,24 @@ async def test_manual_flow(hass: HomeAssistant, mock_identify: AsyncMock) -> Non
     result = await _start(hass, discovery=False)
     assert result["step_id"] == "manual"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_DEVICE_ID] == DEVICE_ID
     assert result["result"].unique_id == DEVICE_ID
 
 
-async def test_manual_flow_matches_a_name_for_a_charger_configured_by_ip(
-    hass: HomeAssistant, mock_identify: AsyncMock, config_entry: MockConfigEntry
+@pytest.mark.parametrize("host", ["wallbox.lan", "192.168.1", ""])
+async def test_manual_flow_needs_an_ip_address(
+    hass: HomeAssistant, mock_identify: AsyncMock, host: str
 ) -> None:
-    """Typing a host name that resolves to a configured charger aborts."""
-    config_entry.add_to_hass(hass)
-    with patch(
-        "custom_components.duosida_ev.config_flow.socket.gethostbyname",
-        side_effect=lambda host: {"wallbox.lan": HOST}.get(host, host),
-    ):
-        result = await _start(hass, discovery=False)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_HOST: "wallbox.lan", CONF_PORT: DEFAULT_PORT}
-        )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
+    """Host names and malformed addresses are refused before connecting."""
+    result = await _start(hass, discovery=False)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: host}
+    )
+    assert result["errors"] == {CONF_HOST: "invalid_host"}
     mock_identify.assert_not_awaited()
-
-
-async def test_manual_flow_with_an_unresolvable_name_still_tries(
-    hass: HomeAssistant, mock_identify: AsyncMock, config_entry: MockConfigEntry
-) -> None:
-    """A name that doesn't resolve isn't a duplicate; identification decides."""
-    config_entry.add_to_hass(hass)
-    with patch(
-        "custom_components.duosida_ev.config_flow.socket.gethostbyname",
-        side_effect=OSError("no such host"),
-    ):
-        result = await _start(hass, discovery=False)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_HOST: "unknown.lan", CONF_PORT: DEFAULT_PORT}
-        )
-    mock_identify.assert_awaited_once()
 
 
 async def test_manual_flow_waits_for_a_busy_charger(
@@ -228,7 +232,7 @@ async def test_manual_flow_waits_for_a_busy_charger(
     get_reconnect_gate(hass, HOST).closed()
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["errors"] == {"base": "busy"}
     assert int(result["description_placeholders"]["seconds"]) > 0
@@ -242,11 +246,11 @@ async def test_retry_right_after_cannot_connect_waits(
     mock_identify.side_effect = DuosidaConnectionError("refused")
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["errors"] == {"base": "cannot_connect"}
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["errors"] == {"base": "busy"}
     assert mock_identify.await_count == 1
@@ -269,7 +273,7 @@ async def test_identification_delays_the_first_connection(
     """The setup after the flow waits until the identify session is released."""
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     await hass.async_block_till_done()
     assert get_reconnect_gate(hass, HOST).wait_time() > 0
@@ -283,14 +287,14 @@ async def test_manual_flow_recovers_from_cannot_connect(
     mock_identify.side_effect = DuosidaConnectionError("refused")
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["errors"] == {"base": "cannot_connect"}
 
     clock.advance(SESSION_RELEASE_DELAY + 1)
     mock_identify.side_effect = None
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
@@ -302,7 +306,7 @@ async def test_manual_flow_aborts_on_a_configured_host(
     config_entry.add_to_hass(hass)
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: HOST}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
@@ -316,7 +320,7 @@ async def test_manual_flow_updates_the_host_of_a_known_charger(
     config_entry.add_to_hass(hass)
     result = await _start(hass, discovery=False)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: OTHER_HOST, CONF_PORT: DEFAULT_PORT}
+        result["flow_id"], {CONF_HOST: OTHER_HOST}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"

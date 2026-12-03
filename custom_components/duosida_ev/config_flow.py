@@ -2,36 +2,52 @@
 
 from __future__ import annotations
 
+from ipaddress import ip_address
 import logging
 import math
 import socket
 from typing import Any
 
+from homeassistant.components.network import async_get_ipv4_broadcast_addresses
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_DEVICE, CONF_HOST
 from homeassistant.core import callback
-import voluptuous as vol
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    TextSelector,
+)
+import probatio
 
-from duosida_ev import ChargerInfo, DuosidaError, discover_chargers, identify_charger
+from duosida_ev import (
+    ChargerInfo,
+    DiscoveryError,
+    DuosidaError,
+    discover_chargers,
+    identify_charger,
+)
 
 from .const import (
     CONF_DEVICE_ID,
     CONF_SWITCH_DEBOUNCE,
-    DEFAULT_PORT,
     DEFAULT_SWITCH_DEBOUNCE,
     DOMAIN,
+    NAME,
 )
-from .coordinator import get_reconnect_gate
+from .coordinator import VERIFIED_MINOR_VERSION, get_reconnect_gate
 
 _LOGGER = logging.getLogger(__name__)
 
 DISCOVERY_TIMEOUT = 5.0
 IDENTIFY_TIMEOUT = 5.0
+
+MANUAL_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): TextSelector()})
 
 
 class ChargerBusy(Exception):
@@ -43,8 +59,8 @@ class ChargerBusy(Exception):
         self.placeholders = {"seconds": str(math.ceil(wait))}
 
 
-class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up a Duosida charger, found by discovery or entered by hand.
+class DuosidaConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up a Duosida charger, found on the network or entered by address.
 
     The charger accepts a single TCP session. A charger that already has an
     entry is never contacted (compared by host and by resolved address). The
@@ -54,6 +70,7 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1
+    MINOR_VERSION = VERIFIED_MINOR_VERSION
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -68,26 +85,16 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask whether to discover chargers or enter one by hand."""
-        if user_input is not None:
-            if user_input["discovery"]:
-                return await self.async_step_discovery()
-            return await self.async_step_manual()
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema({vol.Required("discovery", default=True): bool}),
-        )
+        """Let the user search the network or enter an address."""
+        return self.async_show_menu(step_id="user", menu_options=["search", "manual"])
 
-    async def async_step_discovery(
+    async def async_step_search(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Find chargers on the network and let the user pick one."""
         if user_input is not None:
-            host = user_input["device"]
-            info = self._discovered[host]
-            await self.async_set_unique_id(info.device_id)
-            self._abort_if_unique_id_configured(updates={CONF_HOST: host})
-            return self._async_create(host, DEFAULT_PORT, info)
+            host = user_input[CONF_DEVICE]
+            return await self._async_create_charger_entry(host, self._discovered[host])
 
         try:
             self._discovered = await self._async_discover()
@@ -98,14 +105,19 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
         if not self._discovered:
             return self.async_abort(reason="no_devices_found")
         return self.async_show_form(
-            step_id="discovery",
-            data_schema=vol.Schema(
+            step_id="search",
+            data_schema=probatio.Schema(
                 {
-                    vol.Required("device"): vol.In(
-                        {
-                            host: f"{info.model or 'Duosida'} ({host})"
-                            for host, info in self._discovered.items()
-                        }
+                    probatio.Required(CONF_DEVICE): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(
+                                    value=host,
+                                    label=f"{info.model or 'Duosida'} ({host})",
+                                )
+                                for host, info in self._discovered.items()
+                            ]
+                        )
                     )
                 }
             ),
@@ -114,12 +126,19 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_discover(self) -> dict[str, ChargerInfo]:
         """Discover chargers and identify the ones not configured yet.
 
+        The broadcast goes out on each network adapter Home Assistant uses.
         Raises ChargerBusy if nothing could be identified because a charger
         may still hold a recent session.
         """
+        targets = [
+            str(address)
+            for address in await async_get_ipv4_broadcast_addresses(self.hass)
+        ]
         try:
-            found = await discover_chargers(DISCOVERY_TIMEOUT, identify=False)
-        except DuosidaError as err:
+            found = await discover_chargers(
+                DISCOVERY_TIMEOUT, targets=targets, identify=False
+            )
+        except DiscoveryError as err:
             _LOGGER.debug("Discovery failed: %s", err)
             return {}
         configured = await self._async_configured_addresses()
@@ -129,7 +148,7 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
             if charger.host in configured:
                 continue
             try:
-                info = await self._async_identify(charger.host, DEFAULT_PORT)
+                info = await self._async_identify(charger.host)
             except ChargerBusy as err:
                 busy = err
                 continue
@@ -142,41 +161,36 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_manual(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Set up a charger from its address."""
+        """Set up a charger from its IP address."""
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
-            host = user_input[CONF_HOST]
-            port = user_input[CONF_PORT]
-            configured = await self._async_configured_addresses()
-            if host in configured or await self._async_resolve(host) in configured:
-                return self.async_abort(reason="already_configured")
             try:
-                info = await self._async_identify(host, port)
-            except ChargerBusy as err:
-                errors["base"] = "busy"
-                placeholders = err.placeholders
+                host = str(ip_address(user_input[CONF_HOST].strip()))
+            except ValueError:
+                errors[CONF_HOST] = "invalid_host"
             else:
-                if info is None:
-                    errors["base"] = "cannot_connect"
+                if host in await self._async_configured_addresses():
+                    return self.async_abort(reason="already_configured")
+                try:
+                    info = await self._async_identify(host)
+                except ChargerBusy as err:
+                    errors["base"] = "busy"
+                    placeholders = err.placeholders
                 else:
-                    await self.async_set_unique_id(info.device_id)
-                    self._abort_if_unique_id_configured(updates={CONF_HOST: host})
-                    return self._async_create(host, port, info)
+                    if info is None:
+                        errors["base"] = "cannot_connect"
+                    else:
+                        return await self._async_create_charger_entry(host, info)
 
         return self.async_show_form(
             step_id="manual",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_HOST): str,
-                    vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(MANUAL_SCHEMA, user_input),
             errors=errors,
             description_placeholders=placeholders,
         )
 
-    async def _async_identify(self, host: str, port: int) -> ChargerInfo | None:
+    async def _async_identify(self, host: str) -> ChargerInfo | None:
         """Read the charger's identity over a short session.
 
         Returns None if the charger doesn't answer; raises ChargerBusy instead
@@ -186,16 +200,22 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
         if (wait := gate.wait_time()) > 0:
             raise ChargerBusy(wait)
         try:
-            return await identify_charger(host, port, timeout=IDENTIFY_TIMEOUT)
+            return await identify_charger(host, timeout=IDENTIFY_TIMEOUT)
         except DuosidaError as err:
-            _LOGGER.debug("Cannot identify the charger at %s:%s: %s", host, port, err)
+            _LOGGER.debug("Cannot identify the charger at %s: %s", host, err)
             return None
         finally:
             gate.closed()
 
     async def _async_configured_addresses(self) -> set[str]:
-        """Hosts of the existing entries, plus the addresses they resolve to."""
-        hosts = {entry.data[CONF_HOST] for entry in self._async_current_entries()}
+        """Hosts of the existing entries, plus the addresses they resolve to.
+
+        Entries set up by 1.x may use a host name.
+        """
+        hosts = {
+            entry.data[CONF_HOST]
+            for entry in self._async_current_entries(include_ignore=False)
+        }
         addresses = {await self._async_resolve(host) for host in hosts}
         return hosts | {address for address in addresses if address is not None}
 
@@ -205,13 +225,14 @@ class DuosidaLocalConfigFlow(ConfigFlow, domain=DOMAIN):
         except OSError:
             return None
 
-    @callback
-    def _async_create(
-        self, host: str, port: int, info: ChargerInfo
+    async def _async_create_charger_entry(
+        self, host: str, info: ChargerInfo
     ) -> ConfigFlowResult:
+        """Create the entry, or update the address of a configured charger."""
+        await self.async_set_unique_id(info.device_id)
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
         return self.async_create_entry(
-            title=f"Duosida {host}",
-            data={CONF_HOST: host, CONF_PORT: port, CONF_DEVICE_ID: info.device_id},
+            title=NAME, data={CONF_HOST: host, CONF_DEVICE_ID: info.device_id}
         )
 
 
@@ -229,10 +250,10 @@ class OptionsFlowHandler(OptionsFlow):
         )
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Optional(CONF_SWITCH_DEBOUNCE, default=current): vol.All(
-                        int, vol.Range(min=5, max=120)
+                    probatio.Optional(CONF_SWITCH_DEBOUNCE, default=current): (
+                        probatio.All(int, probatio.Range(min=5, max=120))
                     )
                 }
             ),

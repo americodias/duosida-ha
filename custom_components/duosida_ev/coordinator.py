@@ -11,10 +11,14 @@ The charger accepts a single session, keeps it busy for a while after any
 close and refuses fast reconnects. ``ReconnectGate`` (one per host, shared
 with the config flow) decides when the next connection may be opened.
 
+Config entries set up by 1.x may carry a device ID typed by hand or a
+placeholder. The first connection after the upgrade adopts the charger's own
+ID; from then on, another charger at the address is an error.
+
 Settings are written to the charger, which confirms or rejects each write.
 The maximum current is also read back from the charger (once per session,
-then every 10 minutes, sooner after a read without answer). The other settings are not read back reliably yet, so the
-integration remembers the last value written from Home Assistant. It never
+then every 10 minutes, sooner after a read without answer). The other
+settings are not read back reliably yet, so the integration remembers the last value written from Home Assistant. It never
 writes settings on its own (for example on startup).
 """
 
@@ -28,26 +32,32 @@ import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from duosida_ev import (
     ChargerConfiguration,
+    ChargerInfo,
     ChargerStatus,
     CommandRejectedError,
     DuosidaClient,
     DuosidaError,
+    DuosidaTimeoutError,
 )
 
 from .const import (
+    CONF_DEVICE_ID,
     CONFIGURATION_READ_DELAY,
     CONFIGURATION_READ_TIMEOUT,
     CONFIGURATION_REFRESH_INTERVAL,
     CONFIGURATION_RETRY_BACKOFF,
     DOMAIN,
+    NAME,
     RECONNECT_BACKOFF,
     RECONNECT_GATES,
     SESSION_RELEASE_DELAY,
@@ -56,9 +66,20 @@ from .const import (
     WATCHDOG_INTERVAL,
 )
 
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:  # Home Assistant 2026.11: logged at error level, not info
+    UpdateFailedUnreachable = UpdateFailed  # type: ignore[assignment,misc]
+
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
+
+# Entries with a lower minor version were set up by 1.x, and their device ID
+# was not always read from the charger.
+VERIFIED_MINOR_VERSION = 2
+
+type DuosidaConfigEntry = ConfigEntry[DuosidaCoordinator]
 
 
 @dataclass
@@ -99,17 +120,17 @@ def get_reconnect_gate(hass: HomeAssistant, host: str) -> ReconnectGate:
     return gates.setdefault(host, ReconnectGate())
 
 
-class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
     """Keep one session with the charger and share its pushed status."""
 
-    config_entry: ConfigEntry
+    config_entry: DuosidaConfigEntry
+    info: ChargerInfo
 
     def __init__(
         self,
         hass: HomeAssistant,
-        entry: ConfigEntry,
+        entry: DuosidaConfigEntry,
         client: DuosidaClient,
-        device_id: str,
         switch_debounce: int,
     ) -> None:
         """Initialize the coordinator."""
@@ -123,9 +144,7 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.switch_debounce = switch_debounce
         self._gate = get_reconnect_gate(hass, client.host)
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f"{DOMAIN}.{device_id}"
-        )
+        self._store = self._settings_store(entry.data[CONF_DEVICE_ID])
         # Unknown keys (such as the 1.0 energy integration state) are kept as
         # they are, so going back to an older version loses nothing.
         self._stored_settings: dict[str, Any] = {}
@@ -143,7 +162,30 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # every change; only a status object not seen before is published.
         self._last_status: ChargerStatus | None = None
         self._silent_refreshes = 0
+        # Set while the coordinator closes the session itself, so the close
+        # isn't reported as a lost connection.
+        self._closing = False
         self._remove_listener = client.add_listener(self._handle_client_update)
+
+    def _settings_store(self, device_id: str) -> Store[dict[str, Any]]:
+        return Store(self.hass, STORAGE_VERSION, f"{DOMAIN}.{device_id}")
+
+    @staticmethod
+    def _update_failed(
+        error_class: type[UpdateFailed],
+        translation_key: str,
+        retry_after: float | None = None,
+        **placeholders: Any,
+    ) -> UpdateFailed:
+        """An update error, translated; retry_after spaces out setup retries."""
+        return error_class(
+            translation_domain=DOMAIN,
+            translation_key=translation_key,
+            translation_placeholders={
+                key: str(round(value)) for key, value in placeholders.items()
+            },
+            retry_after=retry_after,
+        )
 
     # ------------------------------------------------------------ lifecycle
 
@@ -151,7 +193,7 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Load the settings remembered from earlier writes."""
         self._stored_settings = await self._store.async_load() or {}
 
-    async def _async_update_data(self) -> dict[str, Any]:
+    async def _async_update_data(self) -> ChargerStatus:
         """Watchdog: reconnect if needed and return a current status."""
         reconnected = False
         if not self.client.connected:
@@ -166,29 +208,104 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     max_age=WATCHDOG_INTERVAL, timeout=STATUS_TIMEOUT
                 )
         except DuosidaError as err:
-            if reconnected:
-                self._gate.failed()
+            delay = self._gate.failed() if reconnected else None
             await self._async_handle_silence()
-            raise UpdateFailed(f"No status from the charger: {err}") from err
+            if isinstance(err, DuosidaTimeoutError):
+                raise self._update_failed(UpdateFailed, "no_status", delay) from err
+            raise self._update_failed(
+                UpdateFailedUnreachable, "connection_lost", delay
+            ) from err
         self._gate.succeeded()
         self._silent_refreshes = 0
         self._last_status = status
-        return self._build_data(status)
+        return status
 
     async def _async_connect(self) -> None:
         if (wait := self._gate.wait_time()) > 0:
-            raise UpdateFailed(
-                f"Waiting {wait:.0f} s before reconnecting to the charger"
+            raise self._update_failed(
+                UpdateFailedUnreachable, "reconnect_wait", wait, seconds=wait
             )
         try:
-            await self.client.connect()
+            info = await self.client.connect()
         except DuosidaError as err:
             delay = self._gate.failed()
-            raise UpdateFailed(
-                f"Cannot connect to the charger: {err} (next attempt in {delay} s)"
+            raise self._update_failed(
+                UpdateFailedUnreachable, "cannot_connect", delay, seconds=delay
             ) from err
+        await self._async_check_device(info)
+        self.info = info
         self._configuration_next_at = None
         self._configuration_failures = 0
+
+    async def _async_check_device(self, info: ChargerInfo) -> None:
+        """Make sure the configured charger answered, adopting its ID once."""
+        entry = self.config_entry
+        if entry.minor_version >= VERIFIED_MINOR_VERSION:
+            if info.device_id == entry.data[CONF_DEVICE_ID]:
+                return
+        else:
+            other = self.hass.config_entries.async_entry_for_domain_unique_id(
+                DOMAIN, info.device_id
+            )
+            if other is None or other.entry_id == entry.entry_id:
+                await self._async_adopt_device_id(info.device_id)
+                return
+        await self._async_close_session()
+        raise self._update_failed(UpdateFailed, "unexpected_device")
+
+    async def _async_adopt_device_id(self, device_id: str) -> None:
+        """Move an entry set up by 1.x to the charger's own ID.
+
+        The entity and device registry entries move with it, so entity IDs
+        and history are kept. The device keeps its name.
+        """
+        entry = self.config_entry
+        old_id: str = entry.data[CONF_DEVICE_ID]
+        if device_id != old_id:
+            entity_registry = er.async_get(self.hass)
+            for entity_entry in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            ):
+                key = entity_entry.unique_id.removeprefix(f"{old_id}_")
+                if key != entity_entry.unique_id:
+                    entity_registry.async_update_entity(
+                        entity_entry.entity_id, new_unique_id=f"{device_id}_{key}"
+                    )
+            device_registry = dr.async_get(self.hass)
+            if device := device_registry.async_get_device({(DOMAIN, old_id)}):
+                device_registry.async_update_device(
+                    device.id, new_identifiers={(DOMAIN, device_id)}
+                )
+            store = self._settings_store(device_id)
+            await store.async_save(self._stored_settings)
+            await self._store.async_remove()
+            self._store = store
+            _LOGGER.info(
+                "Moved the charger at %s from device ID %s to its own ID %s",
+                entry.data[CONF_HOST],
+                old_id,
+                device_id,
+            )
+        title = entry.title
+        if title == f"Duosida {entry.data[CONF_HOST]}":
+            # The default title of 1.x. The device was named "<NAME> <host>",
+            # and is now named after the entry.
+            title = f"{NAME} {entry.data[CONF_HOST]}"
+        self.hass.config_entries.async_update_entry(
+            entry,
+            title=title,
+            unique_id=device_id,
+            data={**entry.data, CONF_DEVICE_ID: device_id},
+            minor_version=VERIFIED_MINOR_VERSION,
+        )
+
+    async def _async_close_session(self) -> None:
+        """Close the session without reporting it as lost."""
+        self._closing = True
+        try:
+            await self.client.disconnect()
+        finally:
+            self._closing = False
 
     async def _async_handle_silence(self) -> None:
         """Close a session that stays connected but sends no status.
@@ -201,7 +318,7 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._silent_refreshes += 1
         if self._silent_refreshes >= SILENT_REFRESHES_BEFORE_RECONNECT:
             self._silent_refreshes = 0
-            await self.client.disconnect()
+            await self._async_close_session()
 
     @callback
     def _handle_client_update(self) -> None:
@@ -209,9 +326,9 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not self.client.connected:
             self._gate.closed()
             self._cancel_scheduled_configuration_read()
-            if self.data is not None and self.last_update_success:
+            if self.data is not None and self.last_update_success and not self._closing:
                 self.async_set_update_error(
-                    UpdateFailed("Connection to the charger lost")
+                    self._update_failed(UpdateFailedUnreachable, "connection_lost")
                 )
             return
         status = self.client.status
@@ -220,7 +337,7 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_status = status
         self._last_push_at = time.monotonic()
         self._silent_refreshes = 0
-        self.async_set_updated_data(self._build_data(status))
+        self.async_set_updated_data(status)
         self._schedule_configuration_read()
 
     async def async_disconnect(self) -> None:
@@ -239,31 +356,7 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await super().async_shutdown()
         await self.async_disconnect()
 
-    # ------------------------------------------------------------ data
-
-    def _build_data(self, status: ChargerStatus) -> dict[str, Any]:
-        """Map a status to the keys the entities have always used."""
-        info = self.client.info
-        duration = status.session_duration
-        return {
-            "conn_status": status.raw_state,
-            "voltage": status.voltage,
-            "current": status.current,
-            "power": status.power,
-            "total_energy": status.total_energy,
-            "session_energy": status.session_energy,
-            "session_time": int(duration.total_seconds() // 60) if duration else 0,
-            "temperature_station": status.temperature,
-            "cp_voltage": status.cp_voltage,
-            # Not decoded by the library.
-            "voltage_l2": None,
-            "voltage_l3": None,
-            "current_l2": None,
-            "current_l3": None,
-            "model": info.model if info else None,
-            "manufacturer": info.manufacturer if info else None,
-            "firmware": info.firmware if info else None,
-        }
+    # ------------------------------------------------------------ settings
 
     def get_setting(self, key: str) -> Any:
         """Value of a charger setting: the newer of the last read and last write.
@@ -384,30 +477,33 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # ------------------------------------------------------------ commands
 
-    async def _async_command(
-        self, description: str, command: Callable[[], Awaitable[Any]]
-    ) -> None:
+    async def _async_command(self, command: Callable[[], Awaitable[Any]]) -> None:
         if not self.client.connected:
             raise HomeAssistantError(
-                f"Cannot {description}: the charger is not connected"
+                translation_domain=DOMAIN, translation_key="not_connected"
             )
         try:
             await command()
         except CommandRejectedError as err:
             raise HomeAssistantError(
-                f"The charger rejected the request to {description} ({err.status_name})"
+                translation_domain=DOMAIN,
+                translation_key="command_rejected",
+                translation_placeholders={"status": err.status_name},
             ) from err
         except DuosidaError as err:
-            raise HomeAssistantError(f"Cannot {description}: {err}") from err
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
     async def _async_set(
         self,
         key: str,
         value: Any,
-        description: str,
         command: Callable[[], Awaitable[Any]],
     ) -> None:
-        await self._async_command(description, command)
+        await self._async_command(command)
         # The charger's answer to the command is the confirmation; no read-back
         # (load-management automations write the current every minute or so).
         self._stored_settings[key] = value
@@ -417,18 +513,17 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_start_charging(self) -> None:
         """Ask the charger to start charging; the state follows in a push."""
-        await self._async_command("start charging", self.client.start_charging)
+        await self._async_command(self.client.start_charging)
 
     async def async_stop_charging(self) -> None:
         """Ask the charger to stop charging; the state follows in a push."""
-        await self._async_command("stop charging", self.client.stop_charging)
+        await self._async_command(self.client.stop_charging)
 
     async def async_set_max_current(self, current: int) -> None:
         """Set the maximum charging current (6-32 A)."""
         await self._async_set(
             "max_current",
             current,
-            f"set the maximum current to {current} A",
             lambda: self.client.set_max_current(current),
         )
 
@@ -437,7 +532,6 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(
             "led_brightness",
             level,
-            f"set the LED brightness to {level}",
             lambda: self.client.set_led_brightness(level),
         )
 
@@ -446,7 +540,6 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(
             "direct_mode",
             enabled,
-            f"turn direct mode {'on' if enabled else 'off'}",
             lambda: self.client.set_direct_work_mode(enabled),
         )
 
@@ -455,7 +548,6 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(
             "stop_on_disconnect",
             enabled,
-            f"turn stop on disconnect {'on' if enabled else 'off'}",
             lambda: self.client.set_stop_on_disconnect(enabled),
         )
 
@@ -464,7 +556,6 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(
             "max_voltage",
             voltage,
-            f"set the maximum voltage to {voltage} V",
             lambda: self.client.set_max_voltage(voltage),
         )
 
@@ -473,6 +564,5 @@ class DuosidaDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(
             "min_voltage",
             voltage,
-            f"set the minimum voltage to {voltage} V",
             lambda: self.client.set_min_voltage(voltage),
         )

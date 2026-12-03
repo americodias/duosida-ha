@@ -1,88 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Charger Setup",
-        "description": "Choose how to add your charger",
-        "data": {
-          "discovery": "Auto-discover chargers on network"
-        }
-      },
-      "discovery": {
-        "title": "Select Charger",
-        "description": "Select your charger from the list",
-        "data": {
-          "device": "Charger"
-        }
-      },
-      "manual": {
-        "title": "Manual Configuration",
-        "description": "Enter your charger details",
-        "data": {
-          "host": "IP Address",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "This charger is already configured.",
+      "busy": "The charger is still releasing its previous connection. Try again in {seconds} seconds.",
+      "no_devices_found": "No chargers found on the network."
     },
     "error": {
-      "cannot_connect": "Failed to connect to charger",
-      "busy": "The charger is still releasing its previous connection. Try again in {seconds} seconds."
+      "busy": "The charger is still releasing its previous connection. Try again in {seconds} seconds.",
+      "cannot_connect": "Failed to connect to the charger.",
+      "invalid_host": "Enter an IP address, for example 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Device is already configured",
-      "no_devices_found": "No chargers found on network",
-      "busy": "The charger is still releasing its previous connection. Try again in {seconds} seconds."
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP address"
+        },
+        "data_description": {
+          "host": "The IP address of your Duosida charger."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Charger"
+        },
+        "data_description": {
+          "device": "The charger to set up."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Enter the IP address",
+          "search": "Search the network"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Start charging"
+      },
+      "stop_charging": {
+        "name": "Stop charging"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED brightness"
+      },
+      "max_current": {
+        "name": "Max charging current"
+      },
+      "max_voltage": {
+        "name": "Max voltage"
+      },
+      "min_voltage": {
+        "name": "Min voltage"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP Voltage"
-      },
-      "voltage": {
-        "name": "Voltage"
-      },
-      "voltage_l2": {
-        "name": "Voltage L2"
-      },
-      "voltage_l3": {
-        "name": "Voltage L3"
-      },
-      "current": {
-        "name": "Current"
-      },
-      "current_l2": {
-        "name": "Current L2"
-      },
-      "current_l3": {
-        "name": "Current L3"
-      },
-      "power": {
-        "name": "Power"
-      },
-      "temperature": {
-        "name": "Temperature"
+        "name": "Control pilot voltage"
       },
       "session_energy": {
-        "name": "Session Energy"
+        "name": "Session energy"
       },
-      "session_time": {
-        "name": "Session Time"
+      "session_start": {
+        "name": "Session start"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Available",
+          "charging": "Charging",
+          "faulted": "Faulted",
+          "finishing": "Finishing",
+          "inoperative": "Inoperative",
+          "preparing": "Preparing",
+          "reserved": "Reserved",
+          "suspended_ev": "Suspended by the vehicle",
+          "suspended_evse": "Suspended by the charger"
+        }
       },
       "total_energy": {
-        "name": "Total Energy"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Manufacturer"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Total energy"
       }
     },
     "switch": {
@@ -90,50 +91,47 @@
         "name": "Charging"
       },
       "direct_mode": {
-        "name": "Direct Mode"
+        "name": "Direct mode"
       },
       "stop_on_disconnect": {
-        "name": "Stop Session on Vehicle Disconnect"
+        "name": "Stop session on vehicle disconnect"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot connect to the charger. Next attempt in {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Max Charging Current"
-      },
-      "led_brightness": {
-        "name": "LED Brightness"
-      },
-      "max_voltage": {
-        "name": "Max Voltage"
-      },
-      "min_voltage": {
-        "name": "Min Voltage"
-      }
+    "command_failed": {
+      "message": "The command could not be sent to the charger: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Start Charging"
-      },
-      "stop": {
-        "name": "Stop Charging"
-      }
+    "command_rejected": {
+      "message": "The charger rejected the command ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Charging"
-      }
+    "connection_lost": {
+      "message": "The connection to the charger was lost."
+    },
+    "no_status": {
+      "message": "The charger did not send its status."
+    },
+    "not_connected": {
+      "message": "The charger is not connected."
+    },
+    "reconnect_wait": {
+      "message": "Waiting {seconds} s before reconnecting to the charger."
+    },
+    "unexpected_device": {
+      "message": "Another charger answered at this address."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Charger Options",
-        "description": "Configure integration settings",
         "data": {
           "switch_debounce": "Charging switch debounce (seconds)"
         },
         "data_description": {
-          "switch_debounce": "How long to hold the charging switch state after sending a command (prevents UI bounce)"
+          "switch_debounce": "How long the charging switch keeps the requested state after a command, while the charger changes state."
         }
       }
     }

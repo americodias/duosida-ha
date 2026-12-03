@@ -24,13 +24,12 @@ from custom_components.duosida_ev.const import (
     CONFIGURATION_READ_TIMEOUT,
     CONFIGURATION_REFRESH_INTERVAL,
     CONFIGURATION_RETRY_BACKOFF,
-    COORDINATOR,
     DOMAIN,
     RECONNECT_BACKOFF,
     SESSION_RELEASE_DELAY,
 )
 from custom_components.duosida_ev.coordinator import (
-    DuosidaDataUpdateCoordinator,
+    DuosidaCoordinator,
     ReconnectGate,
 )
 
@@ -42,10 +41,9 @@ from .conftest import (
 )
 
 
-def _coordinator(
-    hass: HomeAssistant, entry: MockConfigEntry
-) -> DuosidaDataUpdateCoordinator:
-    return hass.data[DOMAIN][entry.entry_id][COORDINATOR]
+def _coordinator(hass: HomeAssistant, entry: MockConfigEntry) -> DuosidaCoordinator:
+    coordinator: DuosidaCoordinator = entry.runtime_data
+    return coordinator
 
 
 def _configuration_reads(client: FakeDuosidaClient) -> int:
@@ -58,28 +56,13 @@ async def _push_and_read(hass: HomeAssistant, client: FakeDuosidaClient) -> None
     await run_scheduled_configuration_read(hass)
 
 
-async def test_data_keeps_the_1_0_keys(
-    hass: HomeAssistant, init_integration: MockConfigEntry
-) -> None:
-    """The status is mapped to the keys the entities have always read."""
-    data = _coordinator(hass, init_integration).data
-    assert data["conn_status"] == 2
-    assert data["voltage"] == 230.0
-    assert data["temperature_station"] == 35.0
-    assert data["total_energy"] == 527.4
-    assert data["session_time"] == 90
-    assert data["model"] == "SmartChargePI"
-    assert data["voltage_l2"] is None
-    assert data["current_l3"] is None
-
-
-async def test_no_session_means_zero_session_time(
+async def test_data_is_the_charger_status(
     hass: HomeAssistant, init_integration: MockConfigEntry, client: FakeDuosidaClient
 ) -> None:
-    """Without a session start the session time is 0."""
-    client.push(raw_state=0, session_start=None)
-    await hass.async_block_till_done()
-    assert _coordinator(hass, init_integration).data["session_time"] == 0
+    """The entities read the status and identity the library reports."""
+    coordinator = _coordinator(hass, init_integration)
+    assert coordinator.data is client.status
+    assert coordinator.info.model == "SmartChargePI"
 
 
 async def test_push_updates_entities(
@@ -88,7 +71,7 @@ async def test_push_updates_entities(
     """A status push reaches the entities without polling."""
     client.push(raw_state=4, current=0.0)
     await hass.async_block_till_done()
-    assert hass.states.get(entity("sensor", "status")).state == "SuspendedEV"
+    assert hass.states.get(entity("sensor", "status")).state == "suspended_ev"
     assert hass.states.get(entity("sensor", "current")).state == "0.0"
 
 
@@ -130,7 +113,7 @@ async def test_watchdog_waits_before_reconnecting_after_a_drop(
     await coordinator.async_refresh()
     await hass.async_block_till_done()
     assert client.connect_calls == 2
-    assert hass.states.get(entity("sensor", "status")).state == "Charging"
+    assert hass.states.get(entity("sensor", "status")).state == "charging"
 
 
 async def test_reconnect_never_publishes_the_old_status(
@@ -201,7 +184,7 @@ async def test_failed_setup_handshake_logs_no_error(
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
-    assert "Connection to the charger lost" not in caplog.text
+    assert "The connection to the charger was lost" not in caplog.text
 
 
 def test_gate_backoff_sequence() -> None:
