@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "إعداد شاحن Duosida EV",
-        "description": "اختر كيفية إضافة الشاحن الخاص بك",
-        "data": {
-          "discovery": "اكتشاف الشواحن على الشبكة تلقائيًا"
-        }
-      },
-      "discovery": {
-        "title": "حدد الشاحن",
-        "description": "حدد الشاحن الخاص بك من القائمة",
-        "data": {
-          "device": "الشاحن"
-        }
-      },
-      "manual": {
-        "title": "التكوين اليدوي",
-        "description": "أدخل تفاصيل الشاحن الخاص بك",
-        "data": {
-          "host": "عنوان IP",
-          "port": "المنفذ"
-        }
-      }
+    "abort": {
+      "already_configured": "هذا الشاحن مُعدّ بالفعل.",
+      "busy": "لا يزال الشاحن يحرّر اتصاله السابق. حاول مرة أخرى بعد {seconds} ثانية.",
+      "no_devices_found": "لم يتم العثور على شواحن على الشبكة."
     },
     "error": {
-      "cannot_connect": "فشل الاتصال بالشاحن"
+      "busy": "لا يزال الشاحن يحرّر اتصاله السابق. حاول مرة أخرى بعد {seconds} ثانية.",
+      "cannot_connect": "فشل الاتصال بالشاحن.",
+      "invalid_host": "أدخل عنوان IP، على سبيل المثال 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "الجهاز تم تكوينه بالفعل",
-      "no_devices_found": "لم يتم العثور على شواحن على الشبكة"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "عنوان IP"
+        },
+        "data_description": {
+          "host": "عنوان IP لشاحن Duosida الخاص بك."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "الشاحن"
+        },
+        "data_description": {
+          "device": "الشاحن المراد إعداده."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "إدخال عنوان IP",
+          "search": "البحث في الشبكة"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "بدء الشحن"
+      },
+      "stop_charging": {
+        "name": "إيقاف الشحن"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "سطوع LED"
+      },
+      "max_current": {
+        "name": "أقصى تيار شحن"
+      },
+      "max_voltage": {
+        "name": "الجهد الأقصى"
+      },
+      "min_voltage": {
+        "name": "الجهد الأدنى"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "الحالة"
-      },
       "cp_voltage": {
-        "name": "جهد CP"
-      },
-      "voltage": {
-        "name": "الجهد"
-      },
-      "voltage_l2": {
-        "name": "الجهد L2"
-      },
-      "voltage_l3": {
-        "name": "الجهد L3"
-      },
-      "current": {
-        "name": "التيار"
-      },
-      "current_l2": {
-        "name": "التيار L2"
-      },
-      "current_l3": {
-        "name": "التيار L3"
-      },
-      "power": {
-        "name": "الطاقة"
-      },
-      "temperature": {
-        "name": "درجة الحرارة"
+        "name": "جهد إشارة التحكم الإرشادية (CP)"
       },
       "session_energy": {
         "name": "طاقة الجلسة"
       },
-      "session_time": {
-        "name": "وقت الجلسة"
+      "session_start": {
+        "name": "بداية الجلسة"
+      },
+      "status": {
+        "name": "الحالة",
+        "state": {
+          "available": "متاح",
+          "charging": "قيد الشحن",
+          "faulted": "معطّل",
+          "finishing": "قيد الإنهاء",
+          "inoperative": "خارج الخدمة",
+          "preparing": "قيد التحضير",
+          "reserved": "محجوز",
+          "suspended_ev": "متوقف مؤقتًا من المركبة",
+          "suspended_evse": "متوقف مؤقتًا من الشاحن"
+        }
       },
       "total_energy": {
         "name": "الطاقة الإجمالية"
-      },
-      "model": {
-        "name": "الطراز"
-      },
-      "manufacturer": {
-        "name": "الشركة المصنعة"
-      },
-      "firmware": {
-        "name": "البرنامج الثابت"
       }
     },
     "switch": {
@@ -93,45 +96,42 @@
       "stop_on_disconnect": {
         "name": "إيقاف الجلسة عند فصل المركبة"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "تعذّر الاتصال بالشاحن. المحاولة التالية بعد {seconds} ثانية."
     },
-    "number": {
-      "max_current": {
-        "name": "أقصى تيار شحن"
-      },
-      "led_brightness": {
-        "name": "سطوع LED"
-      },
-      "max_voltage": {
-        "name": "الجهد الأقصى"
-      },
-      "min_voltage": {
-        "name": "الجهد الأدنى"
-      }
+    "command_failed": {
+      "message": "تعذّر إرسال الأمر إلى الشاحن: {error}"
     },
-    "button": {
-      "start": {
-        "name": "بدء الشحن"
-      },
-      "stop": {
-        "name": "إيقاف الشحن"
-      }
+    "command_rejected": {
+      "message": "رفض الشاحن الأمر ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "الشحن"
-      }
+    "connection_lost": {
+      "message": "انقطع الاتصال بالشاحن."
+    },
+    "no_status": {
+      "message": "لم يرسل الشاحن حالته."
+    },
+    "not_connected": {
+      "message": "الشاحن غير متصل."
+    },
+    "reconnect_wait": {
+      "message": "في انتظار {seconds} ثانية قبل إعادة الاتصال بالشاحن."
+    },
+    "unexpected_device": {
+      "message": "استجاب شاحن آخر على هذا العنوان."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "خيارات شاحن Duosida EV",
-        "description": "تكوين إعدادات التكامل",
         "data": {
           "switch_debounce": "مقاومة ارتداد مفتاح الشحن (بالثواني)"
         },
         "data_description": {
-          "switch_debounce": "مدة الاحتفاظ بحالة مفتاح الشحن بعد إرسال الأمر (يمنع وميض الواجهة)"
+          "switch_debounce": "المدة التي يحتفظ فيها مفتاح الشحن بالحالة المطلوبة بعد إرسال أمر، ريثما يغيّر الشاحن حالته."
         }
       }
     }

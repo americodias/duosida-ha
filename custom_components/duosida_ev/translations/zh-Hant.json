@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV 充電器設定",
-        "description": "選擇如何新增您的充電器",
-        "data": {
-          "discovery": "自動探索網路上的充電器"
-        }
-      },
-      "discovery": {
-        "title": "選擇充電器",
-        "description": "從清單中選擇您的充電器",
-        "data": {
-          "device": "充電器"
-        }
-      },
-      "manual": {
-        "title": "手動設定",
-        "description": "輸入您的充電器詳細資訊",
-        "data": {
-          "host": "IP 位址",
-          "port": "連接埠"
-        }
-      }
+    "abort": {
+      "already_configured": "此充電器已設定。",
+      "busy": "充電器仍在釋放先前的連線。請於 {seconds} 秒後再試一次。",
+      "no_devices_found": "網路上未發現充電器。"
     },
     "error": {
-      "cannot_connect": "無法連接到充電器"
+      "busy": "充電器仍在釋放先前的連線。請於 {seconds} 秒後再試一次。",
+      "cannot_connect": "無法連線至充電器。",
+      "invalid_host": "請輸入 IP 位址，例如 192.168.1.100。"
     },
-    "abort": {
-      "already_configured": "裝置已設定",
-      "no_devices_found": "網路上未發現充電器"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP 位址"
+        },
+        "data_description": {
+          "host": "您的 Duosida 充電器的 IP 位址。"
+        }
+      },
+      "search": {
+        "data": {
+          "device": "充電器"
+        },
+        "data_description": {
+          "device": "要設定的充電器。"
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "輸入 IP 位址",
+          "search": "搜尋網路"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "開始充電"
+      },
+      "stop_charging": {
+        "name": "停止充電"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED 亮度"
+      },
+      "max_current": {
+        "name": "最大充電電流"
+      },
+      "max_voltage": {
+        "name": "最大電壓"
+      },
+      "min_voltage": {
+        "name": "最小電壓"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "狀態"
-      },
       "cp_voltage": {
-        "name": "CP 電壓"
-      },
-      "voltage": {
-        "name": "電壓"
-      },
-      "voltage_l2": {
-        "name": "L2 電壓"
-      },
-      "voltage_l3": {
-        "name": "L3 電壓"
-      },
-      "current": {
-        "name": "電流"
-      },
-      "current_l2": {
-        "name": "L2 電流"
-      },
-      "current_l3": {
-        "name": "L3 電流"
-      },
-      "power": {
-        "name": "功率"
-      },
-      "temperature": {
-        "name": "溫度"
+        "name": "控制導引電壓"
       },
       "session_energy": {
         "name": "工作階段能量"
       },
-      "session_time": {
-        "name": "工作階段時間"
+      "session_start": {
+        "name": "工作階段開始時間"
+      },
+      "status": {
+        "name": "狀態",
+        "state": {
+          "available": "可用",
+          "charging": "充電中",
+          "faulted": "故障",
+          "finishing": "結束中",
+          "inoperative": "停止服務",
+          "preparing": "準備中",
+          "reserved": "已預約",
+          "suspended_ev": "已由車輛暫停",
+          "suspended_evse": "已由充電器暫停"
+        }
       },
       "total_energy": {
         "name": "總能量"
-      },
-      "model": {
-        "name": "型號"
-      },
-      "manufacturer": {
-        "name": "製造商"
-      },
-      "firmware": {
-        "name": "韌體"
       }
     },
     "switch": {
@@ -93,45 +96,42 @@
       "stop_on_disconnect": {
         "name": "車輛中斷連線時停止工作階段"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "無法連線至充電器。將於 {seconds} 秒後重試。"
     },
-    "number": {
-      "max_current": {
-        "name": "最大充電電流"
-      },
-      "led_brightness": {
-        "name": "LED 亮度"
-      },
-      "max_voltage": {
-        "name": "最大電壓"
-      },
-      "min_voltage": {
-        "name": "最小電壓"
-      }
+    "command_failed": {
+      "message": "無法傳送命令至充電器：{error}"
     },
-    "button": {
-      "start": {
-        "name": "開始充電"
-      },
-      "stop": {
-        "name": "停止充電"
-      }
+    "command_rejected": {
+      "message": "充電器拒絕了該命令（{status}）。"
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "充電"
-      }
+    "connection_lost": {
+      "message": "與充電器的連線已中斷。"
+    },
+    "no_status": {
+      "message": "充電器未傳送其狀態。"
+    },
+    "not_connected": {
+      "message": "充電器未連線。"
+    },
+    "reconnect_wait": {
+      "message": "等待 {seconds} 秒後重新連線至充電器。"
+    },
+    "unexpected_device": {
+      "message": "此位址上回應的是另一台充電器。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV 充電器選項",
-        "description": "設定整合參數",
         "data": {
           "switch_debounce": "充電開關防抖（秒）"
         },
         "data_description": {
-          "switch_debounce": "傳送命令後保持充電開關狀態的時長（防止介面閃爍）"
+          "switch_debounce": "傳送命令後，在充電器切換狀態期間，充電開關保持所要求狀態的時長。"
         }
       }
     }

@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Oplader Opsætning",
-        "description": "Vælg hvordan du vil tilføje din oplader",
-        "data": {
-          "discovery": "Find automatisk opladere på netværket"
-        }
-      },
-      "discovery": {
-        "title": "Vælg Oplader",
-        "description": "Vælg din oplader fra listen",
-        "data": {
-          "device": "Oplader"
-        }
-      },
-      "manual": {
-        "title": "Manuel Konfiguration",
-        "description": "Indtast oplysninger om din oplader",
-        "data": {
-          "host": "IP-adresse",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Denne oplader er allerede konfigureret.",
+      "busy": "Opladeren frigiver stadig sin tidligere forbindelse. Prøv igen om {seconds} sekunder.",
+      "no_devices_found": "Ingen opladere fundet på netværket."
     },
     "error": {
-      "cannot_connect": "Kunne ikke oprette forbindelse til opladeren"
+      "busy": "Opladeren frigiver stadig sin tidligere forbindelse. Prøv igen om {seconds} sekunder.",
+      "cannot_connect": "Kunne ikke oprette forbindelse til opladeren.",
+      "invalid_host": "Indtast en IP-adresse, for eksempel 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Enheden er allerede konfigureret",
-      "no_devices_found": "Ingen opladere fundet på netværket"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP-adresse"
+        },
+        "data_description": {
+          "host": "IP-adressen på din Duosida-oplader."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Oplader"
+        },
+        "data_description": {
+          "device": "Opladeren, der skal konfigureres."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Indtast IP-adressen",
+          "search": "Søg på netværket"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Start opladning"
+      },
+      "stop_charging": {
+        "name": "Stop opladning"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED-lysstyrke"
+      },
+      "max_current": {
+        "name": "Maksimal opladningsstrøm"
+      },
+      "max_voltage": {
+        "name": "Maksimal spænding"
+      },
+      "min_voltage": {
+        "name": "Minimal spænding"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP-spænding"
-      },
-      "voltage": {
-        "name": "Spænding"
-      },
-      "voltage_l2": {
-        "name": "Spænding L2"
-      },
-      "voltage_l3": {
-        "name": "Spænding L3"
-      },
-      "current": {
-        "name": "Strøm"
-      },
-      "current_l2": {
-        "name": "Strøm L2"
-      },
-      "current_l3": {
-        "name": "Strøm L3"
-      },
-      "power": {
-        "name": "Effekt"
-      },
-      "temperature": {
-        "name": "Temperatur"
+        "name": "Control pilot-spænding"
       },
       "session_energy": {
         "name": "Sessionsenergi"
       },
-      "session_time": {
-        "name": "Sessionstid"
+      "session_start": {
+        "name": "Sessionsstart"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Tilgængelig",
+          "charging": "Oplader",
+          "faulted": "Fejl",
+          "finishing": "Afslutter",
+          "inoperative": "Ude af drift",
+          "preparing": "Forbereder",
+          "reserved": "Reserveret",
+          "suspended_ev": "Sat på pause af køretøjet",
+          "suspended_evse": "Sat på pause af opladeren"
+        }
       },
       "total_energy": {
-        "name": "Total Energi"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Producent"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Total energi"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Opladning"
       },
       "direct_mode": {
-        "name": "Direkte Tilstand"
+        "name": "Direkte tilstand"
       },
       "stop_on_disconnect": {
-        "name": "Stop Session ved Frakobling af Køretøj"
+        "name": "Stop session ved frakobling af køretøj"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan ikke oprette forbindelse til opladeren. Næste forsøg om {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maksimal Opladningsstrøm"
-      },
-      "led_brightness": {
-        "name": "LED-lysstyrke"
-      },
-      "max_voltage": {
-        "name": "Maksimal Spænding"
-      },
-      "min_voltage": {
-        "name": "Minimal Spænding"
-      }
+    "command_failed": {
+      "message": "Kommandoen kunne ikke sendes til opladeren: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Start Opladning"
-      },
-      "stop": {
-        "name": "Stop Opladning"
-      }
+    "command_rejected": {
+      "message": "Opladeren afviste kommandoen ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Opladning"
-      }
+    "connection_lost": {
+      "message": "Forbindelsen til opladeren blev afbrudt."
+    },
+    "no_status": {
+      "message": "Opladeren sendte ikke sin status."
+    },
+    "not_connected": {
+      "message": "Opladeren er ikke forbundet."
+    },
+    "reconnect_wait": {
+      "message": "Venter {seconds} s, før der igen oprettes forbindelse til opladeren."
+    },
+    "unexpected_device": {
+      "message": "En anden oplader svarede på denne adresse."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Oplader Indstillinger",
-        "description": "Konfigurer integrationsindstillinger",
         "data": {
           "switch_debounce": "Opladningskontakt debounce (sekunder)"
         },
         "data_description": {
-          "switch_debounce": "Hvor længe opladningskontaktens tilstand holdes efter at en kommando er sendt (forhindrer UI-flimren)"
+          "switch_debounce": "Hvor længe opladningskontakten bevarer den ønskede tilstand efter en kommando, mens opladeren skifter tilstand."
         }
       }
     }

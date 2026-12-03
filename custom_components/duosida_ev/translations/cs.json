@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Nastavení Nabíječky Duosida EV",
-        "description": "Vyberte, jak chcete přidat svou nabíječku",
-        "data": {
-          "discovery": "Automaticky objevit nabíječky v síti"
-        }
-      },
-      "discovery": {
-        "title": "Vyberte Nabíječku",
-        "description": "Vyberte svou nabíječku ze seznamu",
-        "data": {
-          "device": "Nabíječka"
-        }
-      },
-      "manual": {
-        "title": "Ruční Konfigurace",
-        "description": "Zadejte podrobnosti o vaší nabíječce",
-        "data": {
-          "host": "IP adresa",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Tato nabíječka je již nastavena.",
+      "busy": "Nabíječka stále uvolňuje své předchozí připojení. Zkuste to znovu za {seconds} s.",
+      "no_devices_found": "V síti nebyly nalezeny žádné nabíječky."
     },
     "error": {
-      "cannot_connect": "Připojení k nabíječce se nezdařilo"
+      "busy": "Nabíječka stále uvolňuje své předchozí připojení. Zkuste to znovu za {seconds} s.",
+      "cannot_connect": "Připojení k nabíječce se nezdařilo.",
+      "invalid_host": "Zadejte IP adresu, například 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Zařízení je již nakonfigurováno",
-      "no_devices_found": "V síti nebyly nalezeny žádné nabíječky"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP adresa"
+        },
+        "data_description": {
+          "host": "IP adresa vaší nabíječky Duosida."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Nabíječka"
+        },
+        "data_description": {
+          "device": "Nabíječka, kterou chcete nastavit."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Zadat IP adresu",
+          "search": "Vyhledat v síti"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Spustit nabíjení"
+      },
+      "stop_charging": {
+        "name": "Zastavit nabíjení"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "Jas LED"
+      },
+      "max_current": {
+        "name": "Maximální nabíjecí proud"
+      },
+      "max_voltage": {
+        "name": "Maximální napětí"
+      },
+      "min_voltage": {
+        "name": "Minimální napětí"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Stav"
-      },
       "cp_voltage": {
-        "name": "Napětí CP"
-      },
-      "voltage": {
-        "name": "Napětí"
-      },
-      "voltage_l2": {
-        "name": "Napětí L2"
-      },
-      "voltage_l3": {
-        "name": "Napětí L3"
-      },
-      "current": {
-        "name": "Proud"
-      },
-      "current_l2": {
-        "name": "Proud L2"
-      },
-      "current_l3": {
-        "name": "Proud L3"
-      },
-      "power": {
-        "name": "Výkon"
-      },
-      "temperature": {
-        "name": "Teplota"
+        "name": "Napětí pilotního signálu CP"
       },
       "session_energy": {
-        "name": "Energie Relace"
+        "name": "Energie relace"
       },
-      "session_time": {
-        "name": "Čas Relace"
+      "session_start": {
+        "name": "Začátek relace"
+      },
+      "status": {
+        "name": "Stav",
+        "state": {
+          "available": "Dostupné",
+          "charging": "Nabíjení",
+          "faulted": "Porucha",
+          "finishing": "Dokončování",
+          "inoperative": "Mimo provoz",
+          "preparing": "Příprava",
+          "reserved": "Rezervováno",
+          "suspended_ev": "Pozastaveno vozidlem",
+          "suspended_evse": "Pozastaveno nabíječkou"
+        }
       },
       "total_energy": {
-        "name": "Celková Energie"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Výrobce"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Celková energie"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Nabíjení"
       },
       "direct_mode": {
-        "name": "Přímý Režim"
+        "name": "Přímý režim"
       },
       "stop_on_disconnect": {
-        "name": "Zastavit Relaci při Odpojení Vozidla"
+        "name": "Zastavit relaci při odpojení vozidla"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Nelze se připojit k nabíječce. Další pokus za {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maximální Nabíjecí Proud"
-      },
-      "led_brightness": {
-        "name": "Jas LED"
-      },
-      "max_voltage": {
-        "name": "Maximální Napětí"
-      },
-      "min_voltage": {
-        "name": "Minimální Napětí"
-      }
+    "command_failed": {
+      "message": "Příkaz se nepodařilo odeslat do nabíječky: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Spustit Nabíjení"
-      },
-      "stop": {
-        "name": "Zastavit Nabíjení"
-      }
+    "command_rejected": {
+      "message": "Nabíječka odmítla příkaz ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Nabíjení"
-      }
+    "connection_lost": {
+      "message": "Spojení s nabíječkou bylo ztraceno."
+    },
+    "no_status": {
+      "message": "Nabíječka neodeslala svůj stav."
+    },
+    "not_connected": {
+      "message": "Nabíječka není připojena."
+    },
+    "reconnect_wait": {
+      "message": "Čekání {seconds} s před opětovným připojením k nabíječce."
+    },
+    "unexpected_device": {
+      "message": "Na této adrese odpověděla jiná nabíječka."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Možnosti Nabíječky Duosida EV",
-        "description": "Konfigurovat nastavení integrace",
         "data": {
           "switch_debounce": "Debounce přepínače nabíjení (sekundy)"
         },
         "data_description": {
-          "switch_debounce": "Jak dlouho udržovat stav přepínače nabíjení po odeslání příkazu (zabraňuje blikání UI)"
+          "switch_debounce": "Jak dlouho přepínač nabíjení po příkazu drží požadovaný stav, zatímco nabíječka mění stav."
         }
       }
     }

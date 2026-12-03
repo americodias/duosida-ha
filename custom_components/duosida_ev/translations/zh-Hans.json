@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV 充电器设置",
-        "description": "选择如何添加您的充电器",
-        "data": {
-          "discovery": "自动发现网络上的充电器"
-        }
-      },
-      "discovery": {
-        "title": "选择充电器",
-        "description": "从列表中选择您的充电器",
-        "data": {
-          "device": "充电器"
-        }
-      },
-      "manual": {
-        "title": "手动配置",
-        "description": "输入您的充电器详细信息",
-        "data": {
-          "host": "IP 地址",
-          "port": "端口"
-        }
-      }
+    "abort": {
+      "already_configured": "此充电器已配置。",
+      "busy": "充电器仍在释放之前的连接。请在 {seconds} 秒后重试。",
+      "no_devices_found": "网络上未发现充电器。"
     },
     "error": {
-      "cannot_connect": "无法连接到充电器"
+      "busy": "充电器仍在释放之前的连接。请在 {seconds} 秒后重试。",
+      "cannot_connect": "无法连接到充电器。",
+      "invalid_host": "请输入 IP 地址，例如 192.168.1.100。"
     },
-    "abort": {
-      "already_configured": "设备已配置",
-      "no_devices_found": "网络上未发现充电器"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP 地址"
+        },
+        "data_description": {
+          "host": "您的 Duosida 充电器的 IP 地址。"
+        }
+      },
+      "search": {
+        "data": {
+          "device": "充电器"
+        },
+        "data_description": {
+          "device": "要设置的充电器。"
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "输入 IP 地址",
+          "search": "搜索网络"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "开始充电"
+      },
+      "stop_charging": {
+        "name": "停止充电"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED 亮度"
+      },
+      "max_current": {
+        "name": "最大充电电流"
+      },
+      "max_voltage": {
+        "name": "最大电压"
+      },
+      "min_voltage": {
+        "name": "最小电压"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "状态"
-      },
       "cp_voltage": {
-        "name": "CP 电压"
-      },
-      "voltage": {
-        "name": "电压"
-      },
-      "voltage_l2": {
-        "name": "L2 电压"
-      },
-      "voltage_l3": {
-        "name": "L3 电压"
-      },
-      "current": {
-        "name": "电流"
-      },
-      "current_l2": {
-        "name": "L2 电流"
-      },
-      "current_l3": {
-        "name": "L3 电流"
-      },
-      "power": {
-        "name": "功率"
-      },
-      "temperature": {
-        "name": "温度"
+        "name": "控制导引电压"
       },
       "session_energy": {
         "name": "会话能量"
       },
-      "session_time": {
-        "name": "会话时间"
+      "session_start": {
+        "name": "会话开始时间"
+      },
+      "status": {
+        "name": "状态",
+        "state": {
+          "available": "可用",
+          "charging": "充电中",
+          "faulted": "故障",
+          "finishing": "正在结束",
+          "inoperative": "停止服务",
+          "preparing": "准备中",
+          "reserved": "已预约",
+          "suspended_ev": "已被车辆暂停",
+          "suspended_evse": "已被充电器暂停"
+        }
       },
       "total_energy": {
         "name": "总能量"
-      },
-      "model": {
-        "name": "型号"
-      },
-      "manufacturer": {
-        "name": "制造商"
-      },
-      "firmware": {
-        "name": "固件"
       }
     },
     "switch": {
@@ -93,45 +96,42 @@
       "stop_on_disconnect": {
         "name": "车辆断开时停止会话"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "无法连接到充电器。将在 {seconds} 秒后重试。"
     },
-    "number": {
-      "max_current": {
-        "name": "最大充电电流"
-      },
-      "led_brightness": {
-        "name": "LED 亮度"
-      },
-      "max_voltage": {
-        "name": "最大电压"
-      },
-      "min_voltage": {
-        "name": "最小电压"
-      }
+    "command_failed": {
+      "message": "无法向充电器发送命令：{error}"
     },
-    "button": {
-      "start": {
-        "name": "开始充电"
-      },
-      "stop": {
-        "name": "停止充电"
-      }
+    "command_rejected": {
+      "message": "充电器拒绝了该命令（{status}）。"
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "充电"
-      }
+    "connection_lost": {
+      "message": "与充电器的连接已断开。"
+    },
+    "no_status": {
+      "message": "充电器未发送其状态。"
+    },
+    "not_connected": {
+      "message": "充电器未连接。"
+    },
+    "reconnect_wait": {
+      "message": "等待 {seconds} 秒后重新连接充电器。"
+    },
+    "unexpected_device": {
+      "message": "此地址上应答的是另一台充电器。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV 充电器选项",
-        "description": "配置集成设置",
         "data": {
           "switch_debounce": "充电开关防抖（秒）"
         },
         "data_description": {
-          "switch_debounce": "发送命令后保持充电开关状态的时长（防止界面闪烁）"
+          "switch_debounce": "发送命令后，在充电器切换状态期间，充电开关保持所请求状态的时长。"
         }
       }
     }

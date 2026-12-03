@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV 充電器セットアップ",
-        "description": "充電器を追加する方法を選択してください",
-        "data": {
-          "discovery": "ネットワーク上の充電器を自動検出"
-        }
-      },
-      "discovery": {
-        "title": "充電器を選択",
-        "description": "リストから充電器を選択してください",
-        "data": {
-          "device": "充電器"
-        }
-      },
-      "manual": {
-        "title": "手動設定",
-        "description": "充電器の詳細を入力してください",
-        "data": {
-          "host": "IP アドレス",
-          "port": "ポート"
-        }
-      }
+    "abort": {
+      "already_configured": "この充電器はすでに設定されています。",
+      "busy": "充電器は前回の接続をまだ解放中です。{seconds} 秒後にもう一度お試しください。",
+      "no_devices_found": "ネットワーク上に充電器が見つかりませんでした。"
     },
     "error": {
-      "cannot_connect": "充電器への接続に失敗しました"
+      "busy": "充電器は前回の接続をまだ解放中です。{seconds} 秒後にもう一度お試しください。",
+      "cannot_connect": "充電器への接続に失敗しました。",
+      "invalid_host": "IP アドレスを入力してください（例: 192.168.1.100）。"
     },
-    "abort": {
-      "already_configured": "デバイスは既に設定されています",
-      "no_devices_found": "ネットワーク上に充電器が見つかりませんでした"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP アドレス"
+        },
+        "data_description": {
+          "host": "Duosida 充電器の IP アドレス。"
+        }
+      },
+      "search": {
+        "data": {
+          "device": "充電器"
+        },
+        "data_description": {
+          "device": "設定する充電器。"
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "IP アドレスを入力",
+          "search": "ネットワークを検索"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "充電開始"
+      },
+      "stop_charging": {
+        "name": "充電停止"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED 輝度"
+      },
+      "max_current": {
+        "name": "最大充電電流"
+      },
+      "max_voltage": {
+        "name": "最大電圧"
+      },
+      "min_voltage": {
+        "name": "最小電圧"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "ステータス"
-      },
       "cp_voltage": {
-        "name": "CP 電圧"
-      },
-      "voltage": {
-        "name": "電圧"
-      },
-      "voltage_l2": {
-        "name": "L2 電圧"
-      },
-      "voltage_l3": {
-        "name": "L3 電圧"
-      },
-      "current": {
-        "name": "電流"
-      },
-      "current_l2": {
-        "name": "L2 電流"
-      },
-      "current_l3": {
-        "name": "L3 電流"
-      },
-      "power": {
-        "name": "電力"
-      },
-      "temperature": {
-        "name": "温度"
+        "name": "コントロールパイロット電圧"
       },
       "session_energy": {
         "name": "セッションエネルギー"
       },
-      "session_time": {
-        "name": "セッション時間"
+      "session_start": {
+        "name": "セッション開始"
+      },
+      "status": {
+        "name": "ステータス",
+        "state": {
+          "available": "利用可能",
+          "charging": "充電中",
+          "faulted": "故障",
+          "finishing": "終了処理中",
+          "inoperative": "使用不可",
+          "preparing": "準備中",
+          "reserved": "予約済み",
+          "suspended_ev": "車両により一時停止",
+          "suspended_evse": "充電器により一時停止"
+        }
       },
       "total_energy": {
         "name": "総エネルギー"
-      },
-      "model": {
-        "name": "モデル"
-      },
-      "manufacturer": {
-        "name": "製造元"
-      },
-      "firmware": {
-        "name": "ファームウェア"
       }
     },
     "switch": {
@@ -93,45 +96,42 @@
       "stop_on_disconnect": {
         "name": "車両切断時にセッションを停止"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "充電器に接続できません。{seconds} 秒後に再試行します。"
     },
-    "number": {
-      "max_current": {
-        "name": "最大充電電流"
-      },
-      "led_brightness": {
-        "name": "LED 輝度"
-      },
-      "max_voltage": {
-        "name": "最大電圧"
-      },
-      "min_voltage": {
-        "name": "最小電圧"
-      }
+    "command_failed": {
+      "message": "コマンドを充電器に送信できませんでした: {error}"
     },
-    "button": {
-      "start": {
-        "name": "充電開始"
-      },
-      "stop": {
-        "name": "充電停止"
-      }
+    "command_rejected": {
+      "message": "充電器がコマンドを拒否しました（{status}）。"
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "充電"
-      }
+    "connection_lost": {
+      "message": "充電器との接続が切断されました。"
+    },
+    "no_status": {
+      "message": "充電器からステータスが送信されませんでした。"
+    },
+    "not_connected": {
+      "message": "充電器が接続されていません。"
+    },
+    "reconnect_wait": {
+      "message": "充電器に再接続するまで {seconds} 秒待機しています。"
+    },
+    "unexpected_device": {
+      "message": "このアドレスで別の充電器が応答しました。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV 充電器オプション",
-        "description": "統合設定を構成",
         "data": {
           "switch_debounce": "充電スイッチデバウンス（秒）"
         },
         "data_description": {
-          "switch_debounce": "コマンド送信後に充電スイッチの状態を保持する時間（UIのちらつきを防止）"
+          "switch_debounce": "コマンド送信後、充電器の状態が切り替わるまでの間、充電スイッチが要求された状態を保持する時間。"
         }
       }
     }

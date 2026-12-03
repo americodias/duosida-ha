@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV 충전기 설정",
-        "description": "충전기를 추가할 방법을 선택하세요",
-        "data": {
-          "discovery": "네트워크에서 충전기 자동 검색"
-        }
-      },
-      "discovery": {
-        "title": "충전기 선택",
-        "description": "목록에서 충전기를 선택하세요",
-        "data": {
-          "device": "충전기"
-        }
-      },
-      "manual": {
-        "title": "수동 설정",
-        "description": "충전기 세부 정보를 입력하세요",
-        "data": {
-          "host": "IP 주소",
-          "port": "포트"
-        }
-      }
+    "abort": {
+      "already_configured": "이 충전기는 이미 구성되어 있습니다.",
+      "busy": "충전기가 아직 이전 연결을 해제하는 중입니다. {seconds}초 후에 다시 시도하세요.",
+      "no_devices_found": "네트워크에서 충전기를 찾을 수 없습니다."
     },
     "error": {
-      "cannot_connect": "충전기 연결 실패"
+      "busy": "충전기가 아직 이전 연결을 해제하는 중입니다. {seconds}초 후에 다시 시도하세요.",
+      "cannot_connect": "충전기에 연결하지 못했습니다.",
+      "invalid_host": "IP 주소를 입력하세요(예: 192.168.1.100)."
     },
-    "abort": {
-      "already_configured": "장치가 이미 구성됨",
-      "no_devices_found": "네트워크에서 충전기를 찾을 수 없음"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP 주소"
+        },
+        "data_description": {
+          "host": "Duosida 충전기의 IP 주소입니다."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "충전기"
+        },
+        "data_description": {
+          "device": "설정할 충전기입니다."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "IP 주소 입력",
+          "search": "네트워크 검색"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "충전 시작"
+      },
+      "stop_charging": {
+        "name": "충전 중지"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED 밝기"
+      },
+      "max_current": {
+        "name": "최대 충전 전류"
+      },
+      "max_voltage": {
+        "name": "최대 전압"
+      },
+      "min_voltage": {
+        "name": "최소 전압"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "상태"
-      },
       "cp_voltage": {
-        "name": "CP 전압"
-      },
-      "voltage": {
-        "name": "전압"
-      },
-      "voltage_l2": {
-        "name": "L2 전압"
-      },
-      "voltage_l3": {
-        "name": "L3 전압"
-      },
-      "current": {
-        "name": "전류"
-      },
-      "current_l2": {
-        "name": "L2 전류"
-      },
-      "current_l3": {
-        "name": "L3 전류"
-      },
-      "power": {
-        "name": "전력"
-      },
-      "temperature": {
-        "name": "온도"
+        "name": "컨트롤 파일럿 전압"
       },
       "session_energy": {
         "name": "세션 에너지"
       },
-      "session_time": {
-        "name": "세션 시간"
+      "session_start": {
+        "name": "세션 시작"
+      },
+      "status": {
+        "name": "상태",
+        "state": {
+          "available": "사용 가능",
+          "charging": "충전 중",
+          "faulted": "고장",
+          "finishing": "종료 중",
+          "inoperative": "작동 불가",
+          "preparing": "준비 중",
+          "reserved": "예약됨",
+          "suspended_ev": "차량에 의해 일시 중지됨",
+          "suspended_evse": "충전기에 의해 일시 중지됨"
+        }
       },
       "total_energy": {
         "name": "총 에너지"
-      },
-      "model": {
-        "name": "모델"
-      },
-      "manufacturer": {
-        "name": "제조업체"
-      },
-      "firmware": {
-        "name": "펌웨어"
       }
     },
     "switch": {
@@ -93,45 +96,42 @@
       "stop_on_disconnect": {
         "name": "차량 연결 해제 시 세션 중지"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "충전기에 연결할 수 없습니다. {seconds}초 후에 다시 시도합니다."
     },
-    "number": {
-      "max_current": {
-        "name": "최대 충전 전류"
-      },
-      "led_brightness": {
-        "name": "LED 밝기"
-      },
-      "max_voltage": {
-        "name": "최대 전압"
-      },
-      "min_voltage": {
-        "name": "최소 전압"
-      }
+    "command_failed": {
+      "message": "충전기에 명령을 보내지 못했습니다: {error}"
     },
-    "button": {
-      "start": {
-        "name": "충전 시작"
-      },
-      "stop": {
-        "name": "충전 중지"
-      }
+    "command_rejected": {
+      "message": "충전기가 명령을 거부했습니다({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "충전"
-      }
+    "connection_lost": {
+      "message": "충전기와의 연결이 끊어졌습니다."
+    },
+    "no_status": {
+      "message": "충전기가 상태를 보내지 않았습니다."
+    },
+    "not_connected": {
+      "message": "충전기가 연결되어 있지 않습니다."
+    },
+    "reconnect_wait": {
+      "message": "충전기에 다시 연결하기 전에 {seconds}초 동안 대기하는 중입니다."
+    },
+    "unexpected_device": {
+      "message": "이 주소에서 다른 충전기가 응답했습니다."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV 충전기 옵션",
-        "description": "통합 설정 구성",
         "data": {
           "switch_debounce": "충전 스위치 디바운스 (초)"
         },
         "data_description": {
-          "switch_debounce": "명령 전송 후 충전 스위치 상태를 유지하는 시간 (UI 깜박임 방지)"
+          "switch_debounce": "명령 후 충전기가 상태를 바꾸는 동안 충전 스위치가 요청된 상태를 유지하는 시간입니다."
         }
       }
     }

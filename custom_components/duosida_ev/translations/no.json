@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Lader Oppsett",
-        "description": "Velg hvordan du vil legge til laderen din",
-        "data": {
-          "discovery": "Oppdage automatisk ladere på nettverket"
-        }
-      },
-      "discovery": {
-        "title": "Velg Lader",
-        "description": "Velg din lader fra listen",
-        "data": {
-          "device": "Lader"
-        }
-      },
-      "manual": {
-        "title": "Manuell Konfigurasjon",
-        "description": "Angi detaljene for laderen din",
-        "data": {
-          "host": "IP-adresse",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Denne laderen er allerede konfigurert.",
+      "busy": "Laderen frigjør fortsatt den forrige tilkoblingen. Prøv igjen om {seconds} sekunder.",
+      "no_devices_found": "Ingen ladere funnet på nettverket."
     },
     "error": {
-      "cannot_connect": "Kunne ikke koble til laderen"
+      "busy": "Laderen frigjør fortsatt den forrige tilkoblingen. Prøv igjen om {seconds} sekunder.",
+      "cannot_connect": "Kunne ikke koble til laderen.",
+      "invalid_host": "Skriv inn en IP-adresse, for eksempel 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Enheten er allerede konfigurert",
-      "no_devices_found": "Ingen ladere funnet på nettverket"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP-adresse"
+        },
+        "data_description": {
+          "host": "IP-adressen til Duosida-laderen din."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Lader"
+        },
+        "data_description": {
+          "device": "Laderen som skal konfigureres."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Skriv inn IP-adressen",
+          "search": "Søk i nettverket"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Start lading"
+      },
+      "stop_charging": {
+        "name": "Stopp lading"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED-lysstyrke"
+      },
+      "max_current": {
+        "name": "Maksimal ladestrøm"
+      },
+      "max_voltage": {
+        "name": "Maksimal spenning"
+      },
+      "min_voltage": {
+        "name": "Minimal spenning"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP-spenning"
-      },
-      "voltage": {
-        "name": "Spenning"
-      },
-      "voltage_l2": {
-        "name": "Spenning L2"
-      },
-      "voltage_l3": {
-        "name": "Spenning L3"
-      },
-      "current": {
-        "name": "Strøm"
-      },
-      "current_l2": {
-        "name": "Strøm L2"
-      },
-      "current_l3": {
-        "name": "Strøm L3"
-      },
-      "power": {
-        "name": "Effekt"
-      },
-      "temperature": {
-        "name": "Temperatur"
+        "name": "Control pilot-spenning"
       },
       "session_energy": {
         "name": "Øktenergi"
       },
-      "session_time": {
-        "name": "Økttid"
+      "session_start": {
+        "name": "Øktstart"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Tilgjengelig",
+          "charging": "Lader",
+          "faulted": "Feil",
+          "finishing": "Avslutter",
+          "inoperative": "Ute av drift",
+          "preparing": "Forbereder",
+          "reserved": "Reservert",
+          "suspended_ev": "Satt på pause av kjøretøyet",
+          "suspended_evse": "Satt på pause av laderen"
+        }
       },
       "total_energy": {
-        "name": "Total Energi"
-      },
-      "model": {
-        "name": "Modell"
-      },
-      "manufacturer": {
-        "name": "Produsent"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Total energi"
       }
     },
     "switch": {
@@ -91,47 +94,44 @@
         "name": "Direktemodus"
       },
       "stop_on_disconnect": {
-        "name": "Stopp Økt ved Frakobling av Kjøretøy"
+        "name": "Stopp økt ved frakobling av kjøretøy"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan ikke koble til laderen. Neste forsøk om {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maksimal Ladestrøm"
-      },
-      "led_brightness": {
-        "name": "LED-lysstyrke"
-      },
-      "max_voltage": {
-        "name": "Maksimal Spenning"
-      },
-      "min_voltage": {
-        "name": "Minimal Spenning"
-      }
+    "command_failed": {
+      "message": "Kommandoen kunne ikke sendes til laderen: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Start Lading"
-      },
-      "stop": {
-        "name": "Stopp Lading"
-      }
+    "command_rejected": {
+      "message": "Laderen avviste kommandoen ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Lading"
-      }
+    "connection_lost": {
+      "message": "Tilkoblingen til laderen ble brutt."
+    },
+    "no_status": {
+      "message": "Laderen sendte ikke statusen sin."
+    },
+    "not_connected": {
+      "message": "Laderen er ikke tilkoblet."
+    },
+    "reconnect_wait": {
+      "message": "Venter {seconds} s før laderen kobles til på nytt."
+    },
+    "unexpected_device": {
+      "message": "En annen lader svarte på denne adressen."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Lader Alternativer",
-        "description": "Konfigurer integrasjonsinnstillinger",
         "data": {
-          "switch_debounce": "Ladebryteravstøyning (sekunder)"
+          "switch_debounce": "Avprelling av ladebryter (sekunder)"
         },
         "data_description": {
-          "switch_debounce": "Hvor lenge ladebrytertilstanden holdes etter at en kommando er sendt (forhindrer UI-flimring)"
+          "switch_debounce": "Hvor lenge ladebryteren beholder den forespurte tilstanden etter en kommando, mens laderen endrer tilstand."
         }
       }
     }

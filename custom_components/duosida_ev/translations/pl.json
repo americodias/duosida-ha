@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Konfiguracja Ładowarki Duosida EV",
-        "description": "Wybierz sposób dodania ładowarki",
-        "data": {
-          "discovery": "Automatycznie wykryj ładowarki w sieci"
-        }
-      },
-      "discovery": {
-        "title": "Wybierz Ładowarkę",
-        "description": "Wybierz swoją ładowarkę z listy",
-        "data": {
-          "device": "Ładowarka"
-        }
-      },
-      "manual": {
-        "title": "Konfiguracja Ręczna",
-        "description": "Wprowadź szczegóły swojej ładowarki",
-        "data": {
-          "host": "Adres IP",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Ta ładowarka jest już skonfigurowana.",
+      "busy": "Ładowarka wciąż zwalnia poprzednie połączenie. Spróbuj ponownie za {seconds} s.",
+      "no_devices_found": "Nie znaleziono ładowarek w sieci."
     },
     "error": {
-      "cannot_connect": "Nie udało się połączyć z ładowarką"
+      "busy": "Ładowarka wciąż zwalnia poprzednie połączenie. Spróbuj ponownie za {seconds} s.",
+      "cannot_connect": "Nie udało się połączyć z ładowarką.",
+      "invalid_host": "Wprowadź adres IP, na przykład 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Urządzenie jest już skonfigurowane",
-      "no_devices_found": "Nie znaleziono ładowarek w sieci"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "Adres IP"
+        },
+        "data_description": {
+          "host": "Adres IP ładowarki Duosida."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Ładowarka"
+        },
+        "data_description": {
+          "device": "Ładowarka do skonfigurowania."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Wprowadź adres IP",
+          "search": "Wyszukaj w sieci"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Rozpocznij ładowanie"
+      },
+      "stop_charging": {
+        "name": "Zatrzymaj ładowanie"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "Jasność LED"
+      },
+      "max_current": {
+        "name": "Maksymalny prąd ładowania"
+      },
+      "max_voltage": {
+        "name": "Maksymalne napięcie"
+      },
+      "min_voltage": {
+        "name": "Minimalne napięcie"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "Napięcie CP"
-      },
-      "voltage": {
-        "name": "Napięcie"
-      },
-      "voltage_l2": {
-        "name": "Napięcie L2"
-      },
-      "voltage_l3": {
-        "name": "Napięcie L3"
-      },
-      "current": {
-        "name": "Prąd"
-      },
-      "current_l2": {
-        "name": "Prąd L2"
-      },
-      "current_l3": {
-        "name": "Prąd L3"
-      },
-      "power": {
-        "name": "Moc"
-      },
-      "temperature": {
-        "name": "Temperatura"
+        "name": "Napięcie sygnału pilota (CP)"
       },
       "session_energy": {
-        "name": "Energia Sesji"
+        "name": "Energia sesji"
       },
-      "session_time": {
-        "name": "Czas Sesji"
+      "session_start": {
+        "name": "Początek sesji"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Dostępna",
+          "charging": "Ładowanie",
+          "faulted": "Usterka",
+          "finishing": "Kończenie",
+          "inoperative": "Nieczynna",
+          "preparing": "Przygotowanie",
+          "reserved": "Zarezerwowana",
+          "suspended_ev": "Wstrzymane przez pojazd",
+          "suspended_evse": "Wstrzymane przez ładowarkę"
+        }
       },
       "total_energy": {
-        "name": "Całkowita Energia"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Producent"
-      },
-      "firmware": {
-        "name": "Oprogramowanie"
+        "name": "Całkowita energia"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Ładowanie"
       },
       "direct_mode": {
-        "name": "Tryb Bezpośredni"
+        "name": "Tryb bezpośredni"
       },
       "stop_on_disconnect": {
-        "name": "Zatrzymaj Sesję przy Odłączeniu Pojazdu"
+        "name": "Zatrzymaj sesję po odłączeniu pojazdu"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Nie można połączyć się z ładowarką. Następna próba za {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maksymalny Prąd Ładowania"
-      },
-      "led_brightness": {
-        "name": "Jasność LED"
-      },
-      "max_voltage": {
-        "name": "Maksymalne Napięcie"
-      },
-      "min_voltage": {
-        "name": "Minimalne Napięcie"
-      }
+    "command_failed": {
+      "message": "Nie udało się wysłać polecenia do ładowarki: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Rozpocznij Ładowanie"
-      },
-      "stop": {
-        "name": "Zatrzymaj Ładowanie"
-      }
+    "command_rejected": {
+      "message": "Ładowarka odrzuciła polecenie ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Ładowanie"
-      }
+    "connection_lost": {
+      "message": "Utracono połączenie z ładowarką."
+    },
+    "no_status": {
+      "message": "Ładowarka nie przesłała swojego statusu."
+    },
+    "not_connected": {
+      "message": "Ładowarka nie jest połączona."
+    },
+    "reconnect_wait": {
+      "message": "Oczekiwanie {seconds} s przed ponownym połączeniem z ładowarką."
+    },
+    "unexpected_device": {
+      "message": "Pod tym adresem odpowiedziała inna ładowarka."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Opcje Ładowarki Duosida EV",
-        "description": "Skonfiguruj ustawienia integracji",
         "data": {
           "switch_debounce": "Debounce przełącznika ładowania (sekundy)"
         },
         "data_description": {
-          "switch_debounce": "Jak długo utrzymywać stan przełącznika ładowania po wysłaniu polecenia (zapobiega migotaniu interfejsu)"
+          "switch_debounce": "Jak długo przełącznik ładowania utrzymuje żądany stan po poleceniu, podczas gdy ładowarka zmienia stan."
         }
       }
     }

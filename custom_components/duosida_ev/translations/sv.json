@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Laddare Installation",
-        "description": "Välj hur du vill lägga till din laddare",
-        "data": {
-          "discovery": "Upptäck automatiskt laddare på nätverket"
-        }
-      },
-      "discovery": {
-        "title": "Välj Laddare",
-        "description": "Välj din laddare från listan",
-        "data": {
-          "device": "Laddare"
-        }
-      },
-      "manual": {
-        "title": "Manuell Konfiguration",
-        "description": "Ange information om din laddare",
-        "data": {
-          "host": "IP-adress",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Den här laddaren är redan konfigurerad.",
+      "busy": "Laddaren släpper fortfarande sin tidigare anslutning. Försök igen om {seconds} sekunder.",
+      "no_devices_found": "Inga laddare hittades i nätverket."
     },
     "error": {
-      "cannot_connect": "Kunde inte ansluta till laddaren"
+      "busy": "Laddaren släpper fortfarande sin tidigare anslutning. Försök igen om {seconds} sekunder.",
+      "cannot_connect": "Det gick inte att ansluta till laddaren.",
+      "invalid_host": "Ange en IP-adress, till exempel 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Enheten är redan konfigurerad",
-      "no_devices_found": "Inga laddare hittades på nätverket"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP-adress"
+        },
+        "data_description": {
+          "host": "IP-adressen till din Duosida-laddare."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Laddare"
+        },
+        "data_description": {
+          "device": "Laddaren som ska konfigureras."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Ange IP-adressen",
+          "search": "Sök i nätverket"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Starta laddning"
+      },
+      "stop_charging": {
+        "name": "Stoppa laddning"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED-ljusstyrka"
+      },
+      "max_current": {
+        "name": "Maximal laddström"
+      },
+      "max_voltage": {
+        "name": "Maximal spänning"
+      },
+      "min_voltage": {
+        "name": "Minimal spänning"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP-spänning"
-      },
-      "voltage": {
-        "name": "Spänning"
-      },
-      "voltage_l2": {
-        "name": "Spänning L2"
-      },
-      "voltage_l3": {
-        "name": "Spänning L3"
-      },
-      "current": {
-        "name": "Ström"
-      },
-      "current_l2": {
-        "name": "Ström L2"
-      },
-      "current_l3": {
-        "name": "Ström L3"
-      },
-      "power": {
-        "name": "Effekt"
-      },
-      "temperature": {
-        "name": "Temperatur"
+        "name": "Control pilot-spänning"
       },
       "session_energy": {
         "name": "Sessionsenergi"
       },
-      "session_time": {
-        "name": "Sessionstid"
+      "session_start": {
+        "name": "Sessionsstart"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Tillgänglig",
+          "charging": "Laddar",
+          "faulted": "Fel",
+          "finishing": "Avslutar",
+          "inoperative": "Ur drift",
+          "preparing": "Förbereder",
+          "reserved": "Reserverad",
+          "suspended_ev": "Pausad av fordonet",
+          "suspended_evse": "Pausad av laddaren"
+        }
       },
       "total_energy": {
-        "name": "Total Energi"
-      },
-      "model": {
-        "name": "Modell"
-      },
-      "manufacturer": {
-        "name": "Tillverkare"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Total energi"
       }
     },
     "switch": {
@@ -91,47 +94,44 @@
         "name": "Direktläge"
       },
       "stop_on_disconnect": {
-        "name": "Stoppa Session vid Frånkoppling av Fordon"
+        "name": "Stoppa session vid frånkoppling av fordon"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan inte ansluta till laddaren. Nästa försök om {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maximal Laddström"
-      },
-      "led_brightness": {
-        "name": "LED-ljusstyrka"
-      },
-      "max_voltage": {
-        "name": "Maximal Spänning"
-      },
-      "min_voltage": {
-        "name": "Minimal Spänning"
-      }
+    "command_failed": {
+      "message": "Kommandot kunde inte skickas till laddaren: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Starta Laddning"
-      },
-      "stop": {
-        "name": "Stoppa Laddning"
-      }
+    "command_rejected": {
+      "message": "Laddaren avvisade kommandot ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Laddning"
-      }
+    "connection_lost": {
+      "message": "Anslutningen till laddaren bröts."
+    },
+    "no_status": {
+      "message": "Laddaren skickade inte sin status."
+    },
+    "not_connected": {
+      "message": "Laddaren är inte ansluten."
+    },
+    "reconnect_wait": {
+      "message": "Väntar {seconds} s innan laddaren ansluts igen."
+    },
+    "unexpected_device": {
+      "message": "En annan laddare svarade på den här adressen."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Laddare Alternativ",
-        "description": "Konfigurera integrationsinställningar",
         "data": {
-          "switch_debounce": "Laddningsomkopplare avstudsning (sekunder)"
+          "switch_debounce": "Avstudsning för laddningsomkopplaren (sekunder)"
         },
         "data_description": {
-          "switch_debounce": "Hur länge laddningsomkopplarens tillstånd hålls efter att ett kommando skickats (förhindrar UI-flimmer)"
+          "switch_debounce": "Hur länge laddningsomkopplaren behåller det begärda tillståndet efter ett kommando, medan laddaren byter tillstånd."
         }
       }
     }

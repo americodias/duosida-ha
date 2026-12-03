@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Şarj Cihazı Kurulumu",
-        "description": "Şarj cihazınızı nasıl eklemek istediğinizi seçin",
-        "data": {
-          "discovery": "Ağdaki şarj cihazlarını otomatik olarak keşfet"
-        }
-      },
-      "discovery": {
-        "title": "Şarj Cihazını Seçin",
-        "description": "Listeden şarj cihazınızı seçin",
-        "data": {
-          "device": "Şarj Cihazı"
-        }
-      },
-      "manual": {
-        "title": "Manuel Yapılandırma",
-        "description": "Şarj cihazınızın ayrıntılarını girin",
-        "data": {
-          "host": "IP Adresi",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Bu şarj cihazı zaten yapılandırılmış.",
+      "busy": "Şarj cihazı önceki bağlantısını hâlâ serbest bırakıyor. {seconds} saniye sonra tekrar deneyin.",
+      "no_devices_found": "Ağda şarj cihazı bulunamadı."
     },
     "error": {
-      "cannot_connect": "Şarj cihazına bağlanılamadı"
+      "busy": "Şarj cihazı önceki bağlantısını hâlâ serbest bırakıyor. {seconds} saniye sonra tekrar deneyin.",
+      "cannot_connect": "Şarj cihazına bağlanılamadı.",
+      "invalid_host": "Bir IP adresi girin, örneğin 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Cihaz zaten yapılandırılmış",
-      "no_devices_found": "Ağda şarj cihazı bulunamadı"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP adresi"
+        },
+        "data_description": {
+          "host": "Duosida şarj cihazınızın IP adresi."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Şarj cihazı"
+        },
+        "data_description": {
+          "device": "Kurulacak şarj cihazı."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "IP adresini girin",
+          "search": "Ağda ara"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Şarjı başlat"
+      },
+      "stop_charging": {
+        "name": "Şarjı durdur"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED parlaklığı"
+      },
+      "max_current": {
+        "name": "Maksimum şarj akımı"
+      },
+      "max_voltage": {
+        "name": "Maksimum voltaj"
+      },
+      "min_voltage": {
+        "name": "Minimum voltaj"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Durum"
-      },
       "cp_voltage": {
-        "name": "CP Voltaj"
-      },
-      "voltage": {
-        "name": "Voltaj"
-      },
-      "voltage_l2": {
-        "name": "Voltaj L2"
-      },
-      "voltage_l3": {
-        "name": "Voltaj L3"
-      },
-      "current": {
-        "name": "Akım"
-      },
-      "current_l2": {
-        "name": "Akım L2"
-      },
-      "current_l3": {
-        "name": "Akım L3"
-      },
-      "power": {
-        "name": "Güç"
-      },
-      "temperature": {
-        "name": "Sıcaklık"
+        "name": "Kontrol pilotu voltajı"
       },
       "session_energy": {
-        "name": "Oturum Enerjisi"
+        "name": "Oturum enerjisi"
       },
-      "session_time": {
-        "name": "Oturum Süresi"
+      "session_start": {
+        "name": "Oturum başlangıcı"
+      },
+      "status": {
+        "name": "Durum",
+        "state": {
+          "available": "Kullanılabilir",
+          "charging": "Şarj oluyor",
+          "faulted": "Arızalı",
+          "finishing": "Tamamlanıyor",
+          "inoperative": "Hizmet dışı",
+          "preparing": "Hazırlanıyor",
+          "reserved": "Rezerve edildi",
+          "suspended_ev": "Araç tarafından askıya alındı",
+          "suspended_evse": "Şarj cihazı tarafından askıya alındı"
+        }
       },
       "total_energy": {
-        "name": "Toplam Enerji"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Üretici"
-      },
-      "firmware": {
-        "name": "Ürün Yazılımı"
+        "name": "Toplam enerji"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Şarj"
       },
       "direct_mode": {
-        "name": "Doğrudan Mod"
+        "name": "Doğrudan mod"
       },
       "stop_on_disconnect": {
-        "name": "Araç Bağlantısı Kesildiğinde Oturumu Durdur"
+        "name": "Araç bağlantısı kesildiğinde oturumu durdur"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Şarj cihazına bağlanılamıyor. Sonraki deneme {seconds} sn sonra."
     },
-    "number": {
-      "max_current": {
-        "name": "Maksimum Şarj Akımı"
-      },
-      "led_brightness": {
-        "name": "LED Parlaklığı"
-      },
-      "max_voltage": {
-        "name": "Maksimum Voltaj"
-      },
-      "min_voltage": {
-        "name": "Minimum Voltaj"
-      }
+    "command_failed": {
+      "message": "Komut şarj cihazına gönderilemedi: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Şarjı Başlat"
-      },
-      "stop": {
-        "name": "Şarjı Durdur"
-      }
+    "command_rejected": {
+      "message": "Şarj cihazı komutu reddetti ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Şarj"
-      }
+    "connection_lost": {
+      "message": "Şarj cihazıyla bağlantı kesildi."
+    },
+    "no_status": {
+      "message": "Şarj cihazı durumunu göndermedi."
+    },
+    "not_connected": {
+      "message": "Şarj cihazı bağlı değil."
+    },
+    "reconnect_wait": {
+      "message": "Şarj cihazına yeniden bağlanmadan önce {seconds} sn bekleniyor."
+    },
+    "unexpected_device": {
+      "message": "Bu adreste başka bir şarj cihazı yanıt verdi."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Şarj Cihazı Seçenekleri",
-        "description": "Entegrasyon ayarlarını yapılandır",
         "data": {
           "switch_debounce": "Şarj anahtarı sıçrama önleme (saniye)"
         },
         "data_description": {
-          "switch_debounce": "Komut gönderildikten sonra şarj anahtarı durumunun ne kadar süre tutulacağı (UI titremesini önler)"
+          "switch_debounce": "Bir komuttan sonra, şarj cihazı durum değiştirirken şarj anahtarının istenen durumu ne kadar süre koruduğu."
         }
       }
     }

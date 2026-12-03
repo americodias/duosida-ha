@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Ladegerät Einrichtung",
-        "description": "Wählen Sie, wie Sie Ihr Ladegerät hinzufügen möchten",
-        "data": {
-          "discovery": "Ladegeräte im Netzwerk automatisch erkennen"
-        }
-      },
-      "discovery": {
-        "title": "Ladegerät Auswählen",
-        "description": "Wählen Sie Ihr Ladegerät aus der Liste",
-        "data": {
-          "device": "Ladegerät"
-        }
-      },
-      "manual": {
-        "title": "Manuelle Konfiguration",
-        "description": "Geben Sie die Details Ihres Ladegeräts ein",
-        "data": {
-          "host": "IP-Adresse",
-          "port": "Port"
-        }
-      }
+    "abort": {
+      "already_configured": "Dieses Ladegerät ist bereits eingerichtet.",
+      "busy": "Das Ladegerät gibt seine vorherige Verbindung noch frei. Versuche es in {seconds} Sekunden erneut.",
+      "no_devices_found": "Keine Ladegeräte im Netzwerk gefunden."
     },
     "error": {
-      "cannot_connect": "Verbindung zum Ladegerät fehlgeschlagen"
+      "busy": "Das Ladegerät gibt seine vorherige Verbindung noch frei. Versuche es in {seconds} Sekunden erneut.",
+      "cannot_connect": "Verbindung zum Ladegerät fehlgeschlagen.",
+      "invalid_host": "Gib eine IP-Adresse ein, zum Beispiel 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Gerät ist bereits konfiguriert",
-      "no_devices_found": "Keine Ladegeräte im Netzwerk gefunden"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP-Adresse"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse deines Duosida-Ladegeräts."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Ladegerät"
+        },
+        "data_description": {
+          "device": "Das einzurichtende Ladegerät."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "IP-Adresse eingeben",
+          "search": "Netzwerk durchsuchen"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Laden starten"
+      },
+      "stop_charging": {
+        "name": "Laden stoppen"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED-Helligkeit"
+      },
+      "max_current": {
+        "name": "Maximaler Ladestrom"
+      },
+      "max_voltage": {
+        "name": "Maximale Spannung"
+      },
+      "min_voltage": {
+        "name": "Minimale Spannung"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP-Spannung"
-      },
-      "voltage": {
-        "name": "Spannung"
-      },
-      "voltage_l2": {
-        "name": "Spannung L2"
-      },
-      "voltage_l3": {
-        "name": "Spannung L3"
-      },
-      "current": {
-        "name": "Strom"
-      },
-      "current_l2": {
-        "name": "Strom L2"
-      },
-      "current_l3": {
-        "name": "Strom L3"
-      },
-      "power": {
-        "name": "Leistung"
-      },
-      "temperature": {
-        "name": "Temperatur"
+        "name": "Control-Pilot-Spannung"
       },
       "session_energy": {
-        "name": "Sitzungsenergie"
+        "name": "Energie des Ladevorgangs"
       },
-      "session_time": {
-        "name": "Sitzungszeit"
+      "session_start": {
+        "name": "Beginn des Ladevorgangs"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Verfügbar",
+          "charging": "Lädt",
+          "faulted": "Störung",
+          "finishing": "Wird beendet",
+          "inoperative": "Außer Betrieb",
+          "preparing": "Wird vorbereitet",
+          "reserved": "Reserviert",
+          "suspended_ev": "Vom Fahrzeug unterbrochen",
+          "suspended_evse": "Vom Ladegerät unterbrochen"
+        }
       },
       "total_energy": {
         "name": "Gesamtenergie"
-      },
-      "model": {
-        "name": "Modell"
-      },
-      "manufacturer": {
-        "name": "Hersteller"
-      },
-      "firmware": {
-        "name": "Firmware"
       }
     },
     "switch": {
@@ -91,47 +94,44 @@
         "name": "Direktmodus"
       },
       "stop_on_disconnect": {
-        "name": "Sitzung beim Trennen des Fahrzeugs Beenden"
+        "name": "Ladevorgang beim Trennen des Fahrzeugs beenden"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Keine Verbindung zum Ladegerät möglich. Nächster Versuch in {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maximaler Ladestrom"
-      },
-      "led_brightness": {
-        "name": "LED-Helligkeit"
-      },
-      "max_voltage": {
-        "name": "Maximale Spannung"
-      },
-      "min_voltage": {
-        "name": "Minimale Spannung"
-      }
+    "command_failed": {
+      "message": "Der Befehl konnte nicht an das Ladegerät gesendet werden: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Laden Starten"
-      },
-      "stop": {
-        "name": "Laden Stoppen"
-      }
+    "command_rejected": {
+      "message": "Das Ladegerät hat den Befehl abgelehnt ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Laden"
-      }
+    "connection_lost": {
+      "message": "Die Verbindung zum Ladegerät wurde unterbrochen."
+    },
+    "no_status": {
+      "message": "Das Ladegerät hat seinen Status nicht gesendet."
+    },
+    "not_connected": {
+      "message": "Das Ladegerät ist nicht verbunden."
+    },
+    "reconnect_wait": {
+      "message": "Warte {seconds} s, bevor die Verbindung zum Ladegerät neu aufgebaut wird."
+    },
+    "unexpected_device": {
+      "message": "Unter dieser Adresse hat ein anderes Ladegerät geantwortet."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Ladegerät Optionen",
-        "description": "Integrationseinstellungen konfigurieren",
         "data": {
           "switch_debounce": "Ladeschalter-Entprellung (Sekunden)"
         },
         "data_description": {
-          "switch_debounce": "Wie lange der Ladeschalter-Zustand nach dem Senden eines Befehls gehalten wird (verhindert UI-Flackern)"
+          "switch_debounce": "Wie lange der Ladeschalter nach einem Befehl den angeforderten Zustand beibehält, während das Ladegerät seinen Zustand ändert."
         }
       }
     }

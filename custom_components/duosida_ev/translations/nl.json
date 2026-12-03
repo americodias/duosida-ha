@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Duosida EV Oplader Installatie",
-        "description": "Kies hoe u uw oplader wilt toevoegen",
-        "data": {
-          "discovery": "Detecteer automatisch opladers op het netwerk"
-        }
-      },
-      "discovery": {
-        "title": "Selecteer Oplader",
-        "description": "Selecteer uw oplader uit de lijst",
-        "data": {
-          "device": "Oplader"
-        }
-      },
-      "manual": {
-        "title": "Handmatige Configuratie",
-        "description": "Voer de gegevens van uw oplader in",
-        "data": {
-          "host": "IP-adres",
-          "port": "Poort"
-        }
-      }
+    "abort": {
+      "already_configured": "Deze oplader is al geconfigureerd.",
+      "busy": "De oplader geeft zijn vorige verbinding nog vrij. Probeer het over {seconds} seconden opnieuw.",
+      "no_devices_found": "Geen opladers gevonden op het netwerk."
     },
     "error": {
-      "cannot_connect": "Verbinding met oplader mislukt"
+      "busy": "De oplader geeft zijn vorige verbinding nog vrij. Probeer het over {seconds} seconden opnieuw.",
+      "cannot_connect": "Verbinding met de oplader mislukt.",
+      "invalid_host": "Voer een IP-adres in, bijvoorbeeld 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "Apparaat is al geconfigureerd",
-      "no_devices_found": "Geen opladers gevonden op het netwerk"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "IP-adres"
+        },
+        "data_description": {
+          "host": "Het IP-adres van je Duosida-oplader."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Oplader"
+        },
+        "data_description": {
+          "device": "De oplader die je wilt instellen."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "IP-adres invoeren",
+          "search": "Netwerk doorzoeken"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Opladen starten"
+      },
+      "stop_charging": {
+        "name": "Opladen stoppen"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "LED-helderheid"
+      },
+      "max_current": {
+        "name": "Maximale laadstroom"
+      },
+      "max_voltage": {
+        "name": "Maximale spanning"
+      },
+      "min_voltage": {
+        "name": "Minimale spanning"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Status"
-      },
       "cp_voltage": {
-        "name": "CP-spanning"
-      },
-      "voltage": {
-        "name": "Spanning"
-      },
-      "voltage_l2": {
-        "name": "Spanning L2"
-      },
-      "voltage_l3": {
-        "name": "Spanning L3"
-      },
-      "current": {
-        "name": "Stroom"
-      },
-      "current_l2": {
-        "name": "Stroom L2"
-      },
-      "current_l3": {
-        "name": "Stroom L3"
-      },
-      "power": {
-        "name": "Vermogen"
-      },
-      "temperature": {
-        "name": "Temperatuur"
+        "name": "Control-pilotspanning"
       },
       "session_energy": {
-        "name": "Sessie Energie"
+        "name": "Sessie-energie"
       },
-      "session_time": {
-        "name": "Sessietijd"
+      "session_start": {
+        "name": "Start van de sessie"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "available": "Beschikbaar",
+          "charging": "Opladen",
+          "faulted": "Storing",
+          "finishing": "Afronden",
+          "inoperative": "Buiten gebruik",
+          "preparing": "Voorbereiden",
+          "reserved": "Gereserveerd",
+          "suspended_ev": "Onderbroken door het voertuig",
+          "suspended_evse": "Onderbroken door de oplader"
+        }
       },
       "total_energy": {
-        "name": "Totale Energie"
-      },
-      "model": {
-        "name": "Model"
-      },
-      "manufacturer": {
-        "name": "Fabrikant"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Totale energie"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Opladen"
       },
       "direct_mode": {
-        "name": "Directe Modus"
+        "name": "Directe modus"
       },
       "stop_on_disconnect": {
-        "name": "Stop Sessie bij Loskoppelen Voertuig"
+        "name": "Sessie stoppen bij loskoppelen voertuig"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan geen verbinding maken met de oplader. Volgende poging over {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Maximale Laadstroom"
-      },
-      "led_brightness": {
-        "name": "LED-helderheid"
-      },
-      "max_voltage": {
-        "name": "Maximale Spanning"
-      },
-      "min_voltage": {
-        "name": "Minimale Spanning"
-      }
+    "command_failed": {
+      "message": "De opdracht kon niet naar de oplader worden verzonden: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Start Opladen"
-      },
-      "stop": {
-        "name": "Stop Opladen"
-      }
+    "command_rejected": {
+      "message": "De oplader heeft de opdracht geweigerd ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Opladen"
-      }
+    "connection_lost": {
+      "message": "De verbinding met de oplader is verbroken."
+    },
+    "no_status": {
+      "message": "De oplader heeft zijn status niet verzonden."
+    },
+    "not_connected": {
+      "message": "De oplader is niet verbonden."
+    },
+    "reconnect_wait": {
+      "message": "{seconds} s wachten voordat opnieuw verbinding wordt gemaakt met de oplader."
+    },
+    "unexpected_device": {
+      "message": "Een andere oplader antwoordde op dit adres."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Duosida EV Oplader Opties",
-        "description": "Configureer integratie-instellingen",
         "data": {
           "switch_debounce": "Laadschakelaar debounce (seconden)"
         },
         "data_description": {
-          "switch_debounce": "Hoe lang de laadschakelaartoestand wordt vastgehouden na het verzenden van een opdracht (voorkomt UI-flikkering)"
+          "switch_debounce": "Hoe lang de laadschakelaar na een opdracht de gevraagde toestand vasthoudt, terwijl de oplader van toestand verandert."
         }
       }
     }

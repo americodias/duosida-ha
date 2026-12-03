@@ -1,86 +1,89 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Configuración del Cargador Duosida EV",
-        "description": "Elige cómo agregar tu cargador",
-        "data": {
-          "discovery": "Descubrir cargadores en la red automáticamente"
-        }
-      },
-      "discovery": {
-        "title": "Seleccionar Cargador",
-        "description": "Selecciona tu cargador de la lista",
-        "data": {
-          "device": "Cargador"
-        }
-      },
-      "manual": {
-        "title": "Configuración Manual",
-        "description": "Introduce los detalles de tu cargador",
-        "data": {
-          "host": "Dirección IP",
-          "port": "Puerto"
-        }
-      }
+    "abort": {
+      "already_configured": "Este cargador ya está configurado.",
+      "busy": "El cargador todavía está liberando su conexión anterior. Inténtalo de nuevo en {seconds} segundos.",
+      "no_devices_found": "No se encontraron cargadores en la red."
     },
     "error": {
-      "cannot_connect": "Error al conectar con el cargador"
+      "busy": "El cargador todavía está liberando su conexión anterior. Inténtalo de nuevo en {seconds} segundos.",
+      "cannot_connect": "No se pudo conectar con el cargador.",
+      "invalid_host": "Introduce una dirección IP, por ejemplo 192.168.1.100."
     },
-    "abort": {
-      "already_configured": "El dispositivo ya está configurado",
-      "no_devices_found": "No se encontraron cargadores en la red"
+    "step": {
+      "manual": {
+        "data": {
+          "host": "Dirección IP"
+        },
+        "data_description": {
+          "host": "La dirección IP de tu cargador Duosida."
+        }
+      },
+      "search": {
+        "data": {
+          "device": "Cargador"
+        },
+        "data_description": {
+          "device": "El cargador que se va a configurar."
+        }
+      },
+      "user": {
+        "menu_options": {
+          "manual": "Introducir la dirección IP",
+          "search": "Buscar en la red"
+        }
+      }
     }
   },
   "entity": {
+    "button": {
+      "start_charging": {
+        "name": "Iniciar carga"
+      },
+      "stop_charging": {
+        "name": "Detener carga"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "Brillo del LED"
+      },
+      "max_current": {
+        "name": "Corriente máxima de carga"
+      },
+      "max_voltage": {
+        "name": "Tensión máxima"
+      },
+      "min_voltage": {
+        "name": "Tensión mínima"
+      }
+    },
     "sensor": {
-      "state": {
-        "name": "Estado"
-      },
       "cp_voltage": {
-        "name": "Voltaje CP"
-      },
-      "voltage": {
-        "name": "Voltaje"
-      },
-      "voltage_l2": {
-        "name": "Voltaje L2"
-      },
-      "voltage_l3": {
-        "name": "Voltaje L3"
-      },
-      "current": {
-        "name": "Corriente"
-      },
-      "current_l2": {
-        "name": "Corriente L2"
-      },
-      "current_l3": {
-        "name": "Corriente L3"
-      },
-      "power": {
-        "name": "Potencia"
-      },
-      "temperature": {
-        "name": "Temperatura"
+        "name": "Tensión del piloto de control"
       },
       "session_energy": {
-        "name": "Energía de la Sesión"
+        "name": "Energía de la sesión"
       },
-      "session_time": {
-        "name": "Tiempo de la Sesión"
+      "session_start": {
+        "name": "Inicio de la sesión"
+      },
+      "status": {
+        "name": "Estado",
+        "state": {
+          "available": "Disponible",
+          "charging": "Cargando",
+          "faulted": "Averiado",
+          "finishing": "Finalizando",
+          "inoperative": "Fuera de servicio",
+          "preparing": "Preparando",
+          "reserved": "Reservado",
+          "suspended_ev": "Suspendido por el vehículo",
+          "suspended_evse": "Suspendido por el cargador"
+        }
       },
       "total_energy": {
-        "name": "Energía Total"
-      },
-      "model": {
-        "name": "Modelo"
-      },
-      "manufacturer": {
-        "name": "Fabricante"
-      },
-      "firmware": {
-        "name": "Firmware"
+        "name": "Energía total"
       }
     },
     "switch": {
@@ -88,50 +91,47 @@
         "name": "Carga"
       },
       "direct_mode": {
-        "name": "Modo Directo"
+        "name": "Modo directo"
       },
       "stop_on_disconnect": {
-        "name": "Detener Sesión al Desconectar Vehículo"
+        "name": "Detener sesión al desconectar el vehículo"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "No se puede conectar con el cargador. Próximo intento en {seconds} s."
     },
-    "number": {
-      "max_current": {
-        "name": "Corriente Máxima de Carga"
-      },
-      "led_brightness": {
-        "name": "Brillo del LED"
-      },
-      "max_voltage": {
-        "name": "Voltaje Máximo"
-      },
-      "min_voltage": {
-        "name": "Voltaje Mínimo"
-      }
+    "command_failed": {
+      "message": "No se pudo enviar el comando al cargador: {error}"
     },
-    "button": {
-      "start": {
-        "name": "Iniciar Carga"
-      },
-      "stop": {
-        "name": "Detener Carga"
-      }
+    "command_rejected": {
+      "message": "El cargador rechazó el comando ({status})."
     },
-    "binary_sensor": {
-      "charging": {
-        "name": "Carga"
-      }
+    "connection_lost": {
+      "message": "Se perdió la conexión con el cargador."
+    },
+    "no_status": {
+      "message": "El cargador no envió su estado."
+    },
+    "not_connected": {
+      "message": "El cargador no está conectado."
+    },
+    "reconnect_wait": {
+      "message": "Esperando {seconds} s antes de volver a conectar con el cargador."
+    },
+    "unexpected_device": {
+      "message": "Otro cargador respondió en esta dirección."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Opciones del Cargador Duosida EV",
-        "description": "Configurar ajustes de la integración",
         "data": {
           "switch_debounce": "Antirrebote del interruptor de carga (segundos)"
         },
         "data_description": {
-          "switch_debounce": "Cuánto tiempo mantener el estado del interruptor de carga después de enviar un comando (evita oscilación en la interfaz)"
+          "switch_debounce": "Cuánto tiempo mantiene el interruptor de carga el estado solicitado tras un comando, mientras el cargador cambia de estado."
         }
       }
     }
