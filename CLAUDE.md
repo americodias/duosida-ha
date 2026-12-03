@@ -1,10 +1,11 @@
 # Duosida EV Charger: Home Assistant custom integration
 
-HACS custom integration, domain `duosida_ev`, for local control of Duosida EV
-wall chargers over TCP 9988. It is built on the `duosida-ev` library (PyPI,
-async since 0.2.0). This is the full-featured version (sensor, binary_sensor,
-switch, number, button). A reduced, sensor-only version is being prepared
-separately for Home Assistant core.
+Custom integration, domain `duosida_ev`, for local control of Duosida EV wall
+chargers over TCP 9988, published through the Home Assistant Marketplace
+(HACS). It is built on the `duosida-ev` library (PyPI, async since 0.2.0), with
+sensor, binary_sensor, switch, number and button platforms. Version 2.0 brings
+the design reviewed for Home Assistant core (sensor only; core stopped taking
+new integrations on 2026-12-01, so that submission is closed).
 
 ## Architecture
 
@@ -21,8 +22,13 @@ separately for Home Assistant core.
   - the config flow skips configured hosts before any TCP identify;
   - a failed first refresh closes the session;
   - unload and `homeassistant_stop` disconnect cleanly.
-- `coordinator.data` keeps the 1.0 keys (`conn_status`, `temperature_station`,
-  `session_time` in minutes, …) so the entities didn't change.
+- `coordinator.data` is the library's `ChargerStatus`, `coordinator.info` its
+  `ChargerInfo`, and the coordinator is `entry.runtime_data`.
+- Errors are translated (`translations/en.json` → `exceptions`). A charger
+  that can't be reached raises `UpdateFailedUnreachable` (info level from HA
+  2026.12; on 2026.11 the import falls back to `UpdateFailed`). Failed
+  connections pass the gate's delay as `retry_after`, so setup retries wait
+  for the gate too.
 - **Settings:**
   - `max_current` is read back with `get_configuration`, the newer of the
     last read and the last write is shown. Before either happens in this
@@ -49,36 +55,49 @@ separately for Home Assistant core.
 
 ## Compatibility with existing installs
 
-- **Never change** entity `unique_id`s (`{device_id}_{key}`), entity keys or
-  names. **Never change** the status names in `const.STATUS_CODES` (including
-  Cooling/Finished/Holiday, which differ from the library's OCPP names). User
-  automations depend on them.
-- Existing entries may carry a placeholder `device_id` from 1.0 manual setups.
-  Don't migrate it, because the unique_ids derive from it.
-- 1.0 entries still have `scan_interval` in data/options; it is ignored.
-- The 1.0 "Reset Total Energy" button is removed from the entity registry at
-  setup (`_async_remove_reset_energy_button`).
+- **Never change** entity `unique_id`s (`{device_id}_{key}`, where `key` is
+  the description key, for example `state` for the status sensor and
+  `max_current_control` for the current slider) or the status option values,
+  without a migration and a "Before you update" entry in the changelog.
+  User automations depend on them.
+- Entries with `minor_version` 1 were set up by 1.x, and 1.0 manual setups
+  stored a placeholder `device_id` (`"test"`). On the first connection the
+  coordinator adopts the charger's ID (`_async_adopt_device_id`): entity and
+  device registry entries and the settings store move, the entity IDs and
+  the device name stay, and the entry goes to `VERIFIED_MINOR_VERSION`. A
+  verified entry refuses another charger at its address
+  (`unexpected_device`).
+- Entities of earlier versions are removed at setup: `OBSOLETE_ENTITIES` in
+  `__init__.py`.
+- 1.x entries may still have `port` and `scan_interval` in data/options:
+  `port` is honoured, `scan_interval` ignored.
 
 ## Development
 
 ```bash
 uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python 'duosida-ev==0.2.3' pytest \
-  pytest-homeassistant-custom-component pytest-cov mypy
+uv pip install --python .venv/bin/python 'pytest-homeassistant==2026.12.0' \
+  'duosida-ev==0.2.3' pytest-cov mypy
 # unreleased library changes: uv pip install --python .venv/bin/python -e ../duosida-ev
 
 .venv/bin/python -m pytest -q -p no:cacheprovider --cov=custom_components.duosida_ev
 uvx ruff@0.14.5 check custom_components tests
 uvx black@25.11.0 --check custom_components tests
-.venv/bin/mypy custom_components/duosida_ev
+.venv/bin/python -m mypy custom_components/duosida_ev
 ```
 
-- `mypy` has 4 known errors: `voluptuous.Schema` vs `probatio.Schema` in
-  `config_flow.py`. HA 2026.10 replaced voluptuous with probatio and maps
-  `import voluptuous` onto it. This integration keeps voluptuous so it still
-  runs on HA 2024.12+.
+- The oldest supported Home Assistant is 2026.11 (`hacs.json`). Its venv is
+  `.venv-ha2026.11` (`pytest-homeassistant==2026.11.0`); run pytest there with
+  `-p no:respx`, or that release fails importing `httpx` before
+  `homeassistant`. mypy runs against 2026.12; on 2026.11 it flags the
+  `UpdateFailedUnreachable` fallback, as expected.
+- `pytest-homeassistant-custom-component` stopped at HA 2026.10; Home
+  Assistant now publishes `pytest-homeassistant`, which loads as a pytest
+  plugin by itself.
 - The tests use a fake client (`tests/conftest.py`) that returns the real
   `duosida_ev` model objects, so library model changes break the tests.
+- Translations: `translations/en.json` is the source (custom integrations
+  have no `strings.json`); the other 19 languages carry the same keys.
 - One test: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_coordinator.py::test_push_updates_entities`.
 
 ## Releasing
@@ -87,7 +106,10 @@ uvx black@25.11.0 --check custom_components tests
    install it from there.
 2. Bump `manifest.json` `requirements` and `version`, `pyproject.toml`, and
    `CHANGELOG.md`.
-3. Tag `vX.Y.Z` and create a GitHub release, which HACS picks up.
+3. Set `homeassistant` in `hacs.json` to the oldest Home Assistant tested.
+4. Tag `vX.Y.Z` and create a GitHub release: the Marketplace and HACS take
+   the version from it. The release notes are what users see in **Settings**
+   > **Updates**: start with what they must do before updating.
 
 ## Notes
 

@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - Unreleased
+
+Requires `duosida-ev` 0.2.3 and Home Assistant 2026.11 or newer. Brings the
+design the integration got in its review for Home Assistant core. Entity IDs
+and history are kept.
+
+### Before you update
+
+- **Status values are new**, in lowercase: `available`, `preparing`,
+  `charging`, `suspended_ev` (was `SuspendedEV`), `suspended_evse` (was
+  `Cooling`), `finishing` (was `Finished`), `reserved` (was `Holiday`), and
+  the new `inoperative` and `faulted`. An unknown state has no value instead
+  of `Unknown`. Update automations and templates that compare the status.
+  The UI shows the names translated.
+- **Session Time is replaced by Session start**, a timestamp. Automations
+  and dashboards that use Session Time need to change.
+- **Removed:** the Model, Manufacturer and Firmware sensors (the device page
+  shows them) and the L2/L3 voltage and current sensors, which never had
+  values. They are removed from the entity registry.
+
+### Changed
+
+- Entries set up by 1.x move to the charger's own device ID on their first
+  connection. 1.0 manual setups stored a placeholder ID. The entities, the
+  device and the stored settings move with it.
+- If another Duosida charger answers at the configured address, the
+  entities become unavailable with "Another charger answered at this
+  address", instead of showing that charger's data.
+- Entity names are translated into the language of Home Assistant, in
+  sentence case. Names you changed stay.
+- Setup is a menu: search the network, on each of Home Assistant's network
+  adapters, or enter an IP address. Host names and the port field are gone.
+- Errors are translated. A charger that can't be reached is logged at info
+  level from Home Assistant 2026.12 on. Setup retries wait for the charger
+  to accept connections again.
+- Temperature and Control pilot voltage are diagnostic entities, and
+  Control pilot voltage is disabled by default for new setups. The
+  settings (direct mode, stop on disconnect, LED brightness, voltages) are
+  configuration entities.
+- Translations for all 20 languages are updated.
+
+### Removed
+
+- The `INTEGRATION_CHECKLIST.md` and the copy of the core documentation
+  page. The README is the documentation.
+
 ## [1.1.0] - 2026-12-03
 
 Requires `duosida-ev` 0.2.3 and Home Assistant 2024.12 or newer.
