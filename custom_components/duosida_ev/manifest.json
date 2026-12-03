@@ -1,20 +1,22 @@
 {
   "domain": "duosida_ev",
   "name": "Duosida EV Charger",
+  "categories": [
+    "energy.ev_charging"
+  ],
   "codeowners": [
     "@americodias"
   ],
   "config_flow": true,
   "documentation": "https://github.com/americodias/duosida-ha",
-  "icon": "mdi:ev-station",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/americodias/duosida-ha/issues",
+  "loggers": [
+    "duosida_ev"
+  ],
   "requirements": [
     "duosida-ev==0.2.3"
   ],
-  "version": "1.1.0",
-  "loggers": [
-    "duosida_ev"
-  ]
+  "version": "1.1.0"
 }

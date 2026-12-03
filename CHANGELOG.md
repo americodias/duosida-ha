@@ -5,9 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-03
 
 Requires `duosida-ev` 0.2.3 and Home Assistant 2024.12 or newer.
+
+### Added
+
+- **Install from the Marketplace.** The README links to this repository in
+  the Marketplace of Home Assistant 2026.11 and newer, and in HACS on older
+  versions.
+- Brand images in `brand/`, which Home Assistant 2026.3 and newer shows for
+  the integration (#2).
+- The `energy.ev_charging` category in the manifest.
+- hassfest and HACS validation run on every push.
 
 ### Changed
 
@@ -60,6 +70,8 @@ Requires `duosida-ev` 0.2.3 and Home Assistant 2024.12 or newer.
 
 ### Removed
 
+- The invalid `icon` key in the manifest, and the unused icon files next to
+  it.
 - The scan interval option, because the status is pushed. The switch debounce
   option stays.
 - The Reset Total Energy button: the charger's register can't be reset. The

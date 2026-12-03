@@ -1,6 +1,8 @@
 # Duosida EV Charger - Home Assistant Integration (Local Control)
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+<!-- ha-marketplace:exclude-start -->
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=americodias&repository=duosida-ha&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 Home Assistant integration for **local control** of Duosida EV wall chargers. This integration communicates directly with your charger over your local network, without requiring cloud services.
 
@@ -70,21 +72,20 @@ The charger pushes its status about every 10 seconds; all sensors update with ea
 
 ## Installation
 
-### HACS (Recommended)
+<!-- ha-marketplace:exclude-start -->
+### Marketplace or HACS (recommended)
 
-1. Open HACS in Home Assistant
-2. Click the three dots in the top right corner
-3. Select "Custom repositories"
-4. Add this repository URL: `https://github.com/americodias/duosida-ha`
-5. Select "Integration" as the category
-6. Click "Add"
-7. Search for "Duosida" and install
-8. Restart Home Assistant
+1. Select the **Open your Home Assistant instance** button at the top of this page. It opens this repository in the Marketplace of Home Assistant 2026.11 or newer, or in HACS on older versions.
+2. Confirm that you want to add the repository, then download the integration.
+3. Restart Home Assistant.
 
-### Manual Installation
+Without the button, add `https://github.com/americodias/duosida-ha` as a custom repository of type **Integration**, then download the integration.
+
+### Manual installation
 
 1. Copy the `custom_components/duosida_ev` folder to your Home Assistant's `custom_components` directory
 2. Restart Home Assistant
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -93,6 +94,8 @@ The charger pushes its status about every 10 seconds; all sensors update with ea
 3. Search for "Duosida"
 4. Choose auto-discovery or manual configuration
 5. If manual, enter your charger's IP address
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=duosida_ev)
 
 ## Requirements
 
