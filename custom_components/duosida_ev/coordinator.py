@@ -18,8 +18,9 @@ ID; from then on, another charger at the address is an error.
 Settings are written to the charger, which confirms or rejects each write.
 The maximum current is also read back from the charger (once per session,
 then every 10 minutes, sooner after a read without answer). The other
-settings are not read back reliably yet, so the integration remembers the last value written from Home Assistant. It never
-writes settings on its own (for example on startup).
+settings are not read back reliably yet, so the integration remembers the
+last value written from Home Assistant. It never writes settings on its own
+(for example on startup).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
+import math
 import time
 from typing import Any
 
@@ -162,9 +164,6 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         # every change; only a status object not seen before is published.
         self._last_status: ChargerStatus | None = None
         self._silent_refreshes = 0
-        # Set while the coordinator closes the session itself, so the close
-        # isn't reported as a lost connection.
-        self._closing = False
         self._remove_listener = client.add_listener(self._handle_client_update)
 
     def _settings_store(self, device_id: str) -> Store[dict[str, Any]]:
@@ -182,7 +181,7 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
             translation_domain=DOMAIN,
             translation_key=translation_key,
             translation_placeholders={
-                key: str(round(value)) for key, value in placeholders.items()
+                key: str(math.ceil(value)) for key, value in placeholders.items()
             },
             retry_after=retry_after,
         )
@@ -218,6 +217,7 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         self._gate.succeeded()
         self._silent_refreshes = 0
         self._last_status = status
+        self._schedule_configuration_read()
         return status
 
     async def _async_connect(self) -> None:
@@ -250,8 +250,10 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
             if other is None or other.entry_id == entry.entry_id:
                 await self._async_adopt_device_id(info.device_id)
                 return
-        await self._async_close_session()
-        raise self._update_failed(UpdateFailed, "unexpected_device")
+        await self.client.disconnect()
+        raise self._update_failed(
+            UpdateFailed, "unexpected_device", self._gate.failed()
+        )
 
     async def _async_adopt_device_id(self, device_id: str) -> None:
         """Move an entry set up by 1.x to the charger's own ID.
@@ -261,6 +263,10 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         """
         entry = self.config_entry
         old_id: str = entry.data[CONF_DEVICE_ID]
+        device_registry = dr.async_get(self.hass)
+        device = device_registry.async_get_device_by_identifier(
+            (DOMAIN, old_id), entry.entry_id
+        )
         if device_id != old_id:
             entity_registry = er.async_get(self.hass)
             for entity_entry in er.async_entries_for_config_entry(
@@ -271,8 +277,7 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
                     entity_registry.async_update_entity(
                         entity_entry.entity_id, new_unique_id=f"{device_id}_{key}"
                     )
-            device_registry = dr.async_get(self.hass)
-            if device := device_registry.async_get_device({(DOMAIN, old_id)}):
+            if device is not None:
                 device_registry.async_update_device(
                     device.id, new_identifiers={(DOMAIN, device_id)}
                 )
@@ -286,10 +291,12 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
                 old_id,
                 device_id,
             )
+        # 1.x named the device "<NAME> <host>"; it is now named after the
+        # entry, so the entry takes the device's name.
         title = entry.title
-        if title == f"Duosida {entry.data[CONF_HOST]}":
-            # The default title of 1.x. The device was named "<NAME> <host>",
-            # and is now named after the entry.
+        if device is not None and device.name:
+            title = device.name
+        elif title == f"Duosida {entry.data[CONF_HOST]}":
             title = f"{NAME} {entry.data[CONF_HOST]}"
         self.hass.config_entries.async_update_entry(
             entry,
@@ -298,14 +305,6 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
             data={**entry.data, CONF_DEVICE_ID: device_id},
             minor_version=VERIFIED_MINOR_VERSION,
         )
-
-    async def _async_close_session(self) -> None:
-        """Close the session without reporting it as lost."""
-        self._closing = True
-        try:
-            await self.client.disconnect()
-        finally:
-            self._closing = False
 
     async def _async_handle_silence(self) -> None:
         """Close a session that stays connected but sends no status.
@@ -318,7 +317,7 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         self._silent_refreshes += 1
         if self._silent_refreshes >= SILENT_REFRESHES_BEFORE_RECONNECT:
             self._silent_refreshes = 0
-            await self._async_close_session()
+            await self.client.disconnect()
 
     @callback
     def _handle_client_update(self) -> None:
@@ -326,10 +325,14 @@ class DuosidaCoordinator(DataUpdateCoordinator[ChargerStatus]):
         if not self.client.connected:
             self._gate.closed()
             self._cancel_scheduled_configuration_read()
-            if self.data is not None and self.last_update_success and not self._closing:
+            if self.data is not None and self.last_update_success:
                 self.async_set_update_error(
                     self._update_failed(UpdateFailedUnreachable, "connection_lost")
                 )
+            return
+        # Until a refresh succeeds, the refresh publishes the status: the
+        # charger that answered may not be the configured one yet.
+        if self.data is None or not self.last_update_success:
             return
         status = self.client.status
         if status is None or status is self._last_status:

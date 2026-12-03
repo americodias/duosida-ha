@@ -8,12 +8,13 @@ from unittest.mock import patch
 
 from duosida_ev import (
     ChargerConfiguration,
+    ChargerInfo,
     CommandRejectedError,
     DuosidaConnectionError,
     DuosidaTimeoutError,
     ValidationError,
 )
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 import pytest
@@ -26,6 +27,7 @@ from custom_components.duosida_ev.const import (
     CONFIGURATION_RETRY_BACKOFF,
     DOMAIN,
     RECONNECT_BACKOFF,
+    RECONNECT_GATES,
     SESSION_RELEASE_DELAY,
 )
 from custom_components.duosida_ev.coordinator import (
@@ -34,9 +36,12 @@ from custom_components.duosida_ev.coordinator import (
 )
 
 from .conftest import (
+    HOST,
+    MOCK_INFO,
     FakeClock,
     FakeDuosidaClient,
     entity,
+    make_status,
     run_scheduled_configuration_read,
 )
 
@@ -555,3 +560,74 @@ async def test_command_without_session_raises(
     with pytest.raises(HomeAssistantError, match="not connected"):
         await _coordinator(hass, init_integration).async_start_charging()
     assert ("start_charging",) not in client.calls
+
+
+OTHER_CHARGER = ChargerInfo(
+    device_id="0300000000000000001",
+    model=MOCK_INFO.model,
+    manufacturer=MOCK_INFO.manufacturer,
+    firmware=MOCK_INFO.firmware,
+)
+
+
+async def test_another_charger_after_a_reconnect(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    client: FakeDuosidaClient,
+    clock: FakeClock,
+) -> None:
+    """Another charger at the address never shows its status, and is retried late."""
+    coordinator = _coordinator(hass, init_integration)
+    total_energy = entity("sensor", "total_energy")
+    states: list[str] = []
+    hass.bus.async_listen(
+        EVENT_STATE_CHANGED,
+        lambda event: (
+            states.append(event.data["new_state"].state)
+            if event.data["entity_id"] == total_energy
+            else None
+        ),
+    )
+    client.drop()
+    await hass.async_block_till_done()
+    clock.advance(SESSION_RELEASE_DELAY + 1)
+
+    async def connect() -> ChargerInfo:
+        """The other charger pushes its status during the handshake."""
+        client.connect_calls += 1
+        client.connected = True
+        client.info = OTHER_CHARGER
+        client.status = make_status(total_energy=9999.0)
+        client.notify()
+        return OTHER_CHARGER
+
+    client.connect = connect  # type: ignore[method-assign]
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert states == [STATE_UNAVAILABLE]
+    assert coordinator.data.total_energy == 527.4
+    assert not client.connected
+    gate = hass.data[DOMAIN][RECONNECT_GATES][HOST]
+    assert gate.failures == 1
+    assert gate.wait_time() > SESSION_RELEASE_DELAY
+
+
+async def test_reconnect_logs_the_recovery(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    client: FakeDuosidaClient,
+    clock: FakeClock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A dropped session is reported once, and so is its recovery."""
+    caplog.set_level(logging.INFO, logger="custom_components.duosida_ev")
+    client.drop()
+    await hass.async_block_till_done()
+    clock.advance(SESSION_RELEASE_DELAY + 1)
+    await _coordinator(hass, init_integration).async_refresh()
+    await hass.async_block_till_done()
+
+    assert "The connection to the charger was lost" in caplog.text
+    assert "Fetching duosida_ev data recovered" in caplog.text
+    assert hass.states.get(entity("sensor", "status")).state == "charging"

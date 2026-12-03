@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from unittest.mock import patch
 
 from duosida_ev import ChargerInfo, DuosidaConnectionError, DuosidaTimeoutError
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
@@ -17,7 +18,10 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.duosida_ev import OBSOLETE_ENTITIES
 from custom_components.duosida_ev.const import (
     CONF_DEVICE_ID,
+    CONF_SWITCH_DEBOUNCE,
+    DEFAULT_PORT,
     DOMAIN,
+    NAME,
     RECONNECT_BACKOFF,
     RECONNECT_GATES,
     SESSION_RELEASE_DELAY,
@@ -235,6 +239,10 @@ async def test_1_x_entry_adopts_the_charger_id(
     """A placeholder ID moves to the charger's own, keeping entity IDs."""
     entry = _entry_from_1_x("test")
     entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, options={CONF_SWITCH_DEBOUNCE: 15})
+    session_time = entity_registry.async_get_or_create(
+        Platform.SENSOR, DOMAIN, "test_session_time", config_entry=entry
+    )
     old_status = entity_registry.async_get_or_create(
         Platform.SENSOR,
         DOMAIN,
@@ -264,6 +272,8 @@ async def test_1_x_entry_adopts_the_charger_id(
     assert device.name == f"Duosida EV Charger {HOST}"
     assert device.serial_number == DEVICE_ID
     assert entry.runtime_data.get_setting("led_brightness") == 1
+    assert entry.runtime_data.switch_debounce == 15
+    assert entity_registry.async_get(session_time.entity_id) is None
     assert f"{DOMAIN}.test" not in hass_storage
     assert hass_storage[f"{DOMAIN}.{DEVICE_ID}"]["data"] == {"led_brightness": 1}
 
@@ -393,3 +403,54 @@ async def test_setup_retry_waits_for_the_reconnect_gate(
 
     assert config_entry.state is ConfigEntryState.SETUP_RETRY
     assert f"Retrying in {RECONNECT_BACKOFF[0]} seconds" in caplog.text
+
+
+async def test_renamed_1_x_entry_keeps_the_device_name(
+    hass: HomeAssistant,
+    client: FakeDuosidaClient,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """1.x named the device after the host; the entry takes that name."""
+    entry = _entry_from_1_x("test", title="Garage charger")
+    entry.add_to_hass(hass)
+    device = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "test")},
+        name=f"Duosida EV Charger {HOST}",
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.title == f"Duosida EV Charger {HOST}"
+    assert device_registry.async_get(device.id).name == f"Duosida EV Charger {HOST}"
+
+
+async def test_entry_from_the_2_0_flow(
+    hass: HomeAssistant,
+    client: FakeDuosidaClient,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """A new entry: default port, device and entity IDs named after the entry."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=NAME,
+        unique_id=DEVICE_ID,
+        minor_version=VERIFIED_MINOR_VERSION,
+        data={CONF_HOST: HOST, CONF_DEVICE_ID: DEVICE_ID},
+    )
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.duosida_ev.DuosidaClient", return_value=client
+    ) as client_class:
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    client_class.assert_called_once_with(HOST, DEFAULT_PORT)
+    assert hass.states.get("sensor.duosida_ev_charger_status").state == "charging"
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, DEVICE_ID), entry.entry_id
+    )
+    assert device.name == NAME
+    assert device.serial_number == DEVICE_ID
